@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rag-from-scratch"
+version = "0.1.0"
+description = "Sıfırdan, ölçülebilir ve modüler Retrieval-Augmented Generation (RAG) sistemi — saf Python çekirdek, çoklu Vector DB, Hybrid Search, Ragas değerlendirme, Agentic RAG ve FastAPI arayüzü."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+    { name = "enesaltindirek" }
+]
+keywords = ["rag", "retrieval-augmented-generation", "bm25", "rrf", "bge-m3", "gemini", "ragas", "langgraph", "fastapi"]
+
+[project.scripts]
+rag-cli = "src.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --tb=short"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "eval"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

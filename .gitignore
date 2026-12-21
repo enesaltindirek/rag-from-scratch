@@ -1,0 +1,40 @@
+# Ortam değişkenleri ve gizli anahtarlar
+.env
+.env.*
+!.env.example
+
+# Sanal ortamlar
+venv/
+.venv/
+ENV/
+
+# Python önbellek ve derleme çıktıları
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Vektör indeksleri, veritabanları ve kullanıcı yüklemeleri
+data/index/
+data/uploads/
+*.db
+*.sqlite
+*.sqlite3
+.chroma/
+
+# Test, lint ve değerlendirme önbellekleri
+.pytest_cache/
+.ruff_cache/
+.eval_cache/
+.coverage
+htmlcov/
+
+# İşletim sistemi ve editör dosyaları
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+PLAN.md
