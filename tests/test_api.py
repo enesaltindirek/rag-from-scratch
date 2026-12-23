@@ -5,14 +5,16 @@ from __future__ import annotations
 import json
 from contextlib import contextmanager
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from google.genai import errors
 
-from src.api import create_app
-from src.core.config import MissingAPIKeyError
+import src.core.generator as generator
+from src.api import _UI_DIR, _default_llm, create_app
+from src.core.config import MissingAPIKeyError, Settings
 from src.core.embedder import EmbedStats, OllamaEmbedError
 from src.core.generator import REFUSAL_MESSAGE, BaseLLMBackend, GenerationStats, RawLLMResponse
 from src.core.reranker import RerankStats
@@ -168,7 +170,7 @@ def test_document_lifecycle(tmp_path):
         assert _leftovers(tmp_path) == ["note.txt"]
 
         documents = client.get("/api/documents").json()
-        assert [d["source"] for d in documents] == ["note.txt"]
+        assert [(d["source"], d["uploaded"]) for d in documents] == [("note.txt", True)]
         deleted = client.delete(f"/api/documents/{documents[0]['id']}")
         assert deleted.json()["deleted_chunks"] == 1
         assert client.get("/api/documents").json() == [] and _leftovers(tmp_path) == []
@@ -248,3 +250,44 @@ def test_health_reports_index_without_secrets(tmp_path):
         body = client.get("/api/health").json()
         assert body["index"] == {"vector_store": "numpy", "documents": 1, "chunks": 1}
         assert set(body["llm"]) == {"provider", "model", "configured"}
+
+
+# --- Arayüz ---
+
+
+def test_ui_is_served_locally_with_strict_csp(tmp_path):
+    with _client(tmp_path) as client:
+        for path, kind in (("/", "text/html"), ("/app.js", "text/javascript"), ("/styles.css", "text/css")):
+            response = client.get(path)
+            assert response.status_code == 200 and response.headers["content-type"].startswith(kind)
+            assert "script-src 'self'" in response.headers["content-security-policy"]
+        assert client.get("/api/nope").status_code == 404
+
+
+def test_ui_has_no_external_assets_or_html_injection_sinks():
+    for name in ("index.html", "app.js", "styles.css"):
+        text = (_UI_DIR / name).read_text(encoding="utf-8")
+        for forbidden in ("http://", "https://", "innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
+            assert forbidden not in text, (name, forbidden)
+
+
+@pytest.mark.parametrize("code", [400, 429, 503])
+def test_default_gemini_client_never_resends(code):
+    if Settings.from_env().llm_provider != "gemini":
+        return
+    sent = []
+
+    def generate_content(**kwargs):
+        sent.append(kwargs)
+        raise errors.APIError(code, {"error": {"code": code, "message": "thinking", "status": "X"}})
+
+    original = generator.get_gemini_client
+    generator.get_gemini_client = lambda _: SimpleNamespace(
+        models=SimpleNamespace(generate_content=generate_content)
+    )
+    try:
+        with pytest.raises(errors.APIError):
+            _default_llm("answer", []).generate("s", "u", thinking_mode="off")
+    finally:
+        generator.get_gemini_client = original
+    assert len(sent) == 1

@@ -128,8 +128,12 @@ class GeminiLLMBackend(BaseLLMBackend):
         *,
         default_thinking: str | None = None,
         api_key: str | None = None,
+        max_retries: int = 4,
+        thinking_fallback: bool = True,
     ) -> None:
         settings = Settings.from_env()
+        self._max_retries = max_retries
+        self._thinking_fallback = thinking_fallback
         self.model_name = model_name or settings.gemini_model
         self.default_thinking = default_thinking or settings.gemini_thinking
         self._api_key = api_key
@@ -163,18 +167,21 @@ class GeminiLLMBackend(BaseLLMBackend):
             )
 
         try:
-            resp = call_with_retry(lambda: _invoke(thinking_cfg))
+            resp = call_with_retry(lambda: _invoke(thinking_cfg), max_retries=self._max_retries)
         except Exception as exc:
             err_upper = str(exc).upper()
             # Belirli bir model varyantı MINIMAL seviyesini 400 ile reddederse güvenli budget=0 yedeklemesi
             if (
-                thinking_cfg is not None
+                self._thinking_fallback
+                and thinking_cfg is not None
                 and "400" in err_upper
                 and ("THINKING" in err_upper or "MINIMAL" in err_upper)
             ):
                 fallback_cfg = types.ThinkingConfig(thinking_budget=0)
                 applied_desc = f"fallback:{fallback_cfg!r}"
-                resp = call_with_retry(lambda: _invoke(fallback_cfg))
+                resp = call_with_retry(
+                    lambda: _invoke(fallback_cfg), max_retries=self._max_retries
+                )
             elif "404" in err_upper or "NOT_FOUND" in err_upper:
                 available_flash: list[str] = []
                 try:

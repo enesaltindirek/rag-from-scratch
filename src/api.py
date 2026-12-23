@@ -1,4 +1,4 @@
-"""FastAPI REST uç noktaları (`uvicorn src.api:app`).
+"""FastAPI REST uç noktaları ve web arayüzü (`uvicorn src.api:app`).
 
 - İndeks bellekte tutulur ve tek kilitle korunur; bu yüzden tek worker ile çalıştırılmalıdır.
   Kilit yalnızca arama ve indeks değişikliği sırasında tutulur, LLM cevabı beklenirken değil.
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import mimetypes
 import os
 import shutil
 import tempfile
@@ -27,6 +28,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, HTTPException, Request, UploadFile
 from fastapi import Path as PathParam
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from google.genai import errors
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -36,6 +38,7 @@ from src.core.config import PROJECT_ROOT, MissingAPIKeyError, Settings, has_vali
 from src.core.embedder import OllamaEmbedError
 from src.core.generator import (
     BaseLLMBackend,
+    GeminiLLMBackend,
     GenerationStats,
     RAGGenerator,
     RawLLMResponse,
@@ -55,6 +58,14 @@ logger = logging.getLogger(__name__)
 
 _MULTIPART_OVERHEAD = 64 * 1024  # sınır satırları ve başlıklar için pay
 _MAX_FILENAME_CHARS = 150
+_UI_DIR = Path(__file__).resolve().parent / "ui"
+_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+    "img-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
+# Windows kayıt defteri .js için text/plain verebilir; `nosniff` ile betik yüklenmezdi
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
 
 
 # --- Şemalar ---
@@ -125,6 +136,7 @@ class DocumentOut(BaseModel):
     pages: int
     chunks: int
     indexed_at: str
+    uploaded: bool  # dosya `data/uploads/` içinde; silinince dosya da gider
 
 
 class UploadResponse(BaseModel):
@@ -207,13 +219,14 @@ def _chunk_out(item: RetrievedChunk) -> ChunkOut:
     )
 
 
-def _document_out(record: DocumentRecord) -> DocumentOut:
+def _document_out(record: DocumentRecord, uploads_dir: Path) -> DocumentOut:
     return DocumentOut(
         id=record.doc_hash,
         source=record.source,
         pages=record.total_pages,
         chunks=record.chunk_count,
         indexed_at=record.indexed_at,
+        uploaded=(uploads_dir / record.source).is_file(),
     )
 
 
@@ -230,6 +243,13 @@ def _validated_filename(raw: str | None) -> str:
             415, f"Desteklenen dosya türleri: {', '.join(sorted(SUPPORTED_EXTENSIONS))}"
         )
     return name
+
+
+def _default_llm(_purpose: str, _chunks: Sequence[RetrievedChunk]) -> BaseLLMBackend:
+    """Her soru en fazla görünen sayıda istek göndersin diye sessiz tekrar ve yedek ayar kapalıdır."""
+    if Settings.from_env().llm_provider == "gemini":
+        return GeminiLLMBackend(max_retries=0, thinking_fallback=False)
+    return create_llm_backend()
 
 
 def _read_report(path: Path) -> dict[str, Any] | None:
@@ -251,7 +271,7 @@ def create_app(
     settings = Settings.from_env()
     max_upload_bytes = int(settings.max_file_size_mb * 1024 * 1024)
     lock = threading.Lock()
-    make_llm: LLMFactory = llm_for or (lambda _purpose, _chunks: create_llm_backend())
+    make_llm: LLMFactory = llm_for or _default_llm
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -277,7 +297,12 @@ def create_app(
                 return JSONResponse(
                     {"detail": f"Dosya {settings.max_file_size_mb:g} MB sınırını aşıyor."}, 413
                 )
-        return await call_next(request)
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.url.path not in {"/docs", "/redoc"}:  # Swagger sayfaları kendi betiklerini yükler
+            response.headers["Content-Security-Policy"] = _CSP
+            response.headers["Cache-Control"] = "no-cache"
+        return response
 
     hosts = os.getenv("API_ALLOWED_HOSTS", "localhost,127.0.0.1")
     app.add_middleware(
@@ -342,7 +367,10 @@ def create_app(
     @app.get("/api/documents")
     def list_documents(request: Request) -> list[DocumentOut]:
         with lock:
-            return [_document_out(r) for r in request.app.state.pipeline.list_documents()]
+            return [
+                _document_out(r, uploads_dir)
+                for r in request.app.state.pipeline.list_documents()
+            ]
 
     @app.post("/api/documents/upload")
     def upload_document(file: UploadFile, request: Request) -> UploadResponse:
@@ -373,7 +401,7 @@ def create_app(
                 record = next(r for r in rag.list_documents() if r.doc_hash == digest)
         return UploadResponse(
             status="unchanged" if result.status == "unchanged" else "indexed",
-            document=_document_out(record),
+            document=_document_out(record, uploads_dir),
             warnings=result.warnings,
         )
 
@@ -428,8 +456,14 @@ def create_app(
                 "documents": documents,
                 "chunks": chunks,
             },
+            "upload": {
+                "max_mb": settings.max_file_size_mb,
+                "extensions": sorted(SUPPORTED_EXTENSIONS),
+            },
         }
 
+    # En sonda: `/api/*` ve `/docs` yolları önce eşleşir
+    app.mount("/", StaticFiles(directory=_UI_DIR, html=True), name="ui")
     return app
 
 

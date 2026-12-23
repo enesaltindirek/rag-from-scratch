@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>rag-from-scratch</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>rag-from-scratch</h1>
+    <nav aria-label="Bölümler">
+      <button type="button" data-view="chat" aria-current="page">Sohbet</button>
+      <button type="button" data-view="eval">Ölçüm</button>
+    </nav>
+    <button type="button" id="toggle-side" class="quiet" aria-expanded="false" aria-controls="side">Dokümanlar</button>
+  </header>
+
+  <div class="layout">
+    <aside id="side" aria-label="Dokümanlar ve sistem">
+      <section>
+        <h2>Dokümanlar</h2>
+        <div id="dropzone" class="dropzone">
+          <label class="button" for="file-input">Dosya seç</label>
+          <input id="file-input" class="visually-hidden" type="file" multiple>
+          <p>veya buraya sürükle</p>
+          <p id="upload-limits" class="muted"></p>
+        </div>
+        <ul id="upload-log" class="upload-log" aria-live="polite"></ul>
+        <ul id="documents" class="documents"></ul>
+        <p class="muted">Silme işlemi dokümanı indeksten çıkarır. <code>data/docs/</code> içindeki dosyalar korunur.</p>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Sistem</h2>
+          <button type="button" id="refresh-health" class="quiet">Yenile</button>
+        </div>
+        <dl id="health" class="health"></dl>
+      </section>
+    </aside>
+
+    <main>
+      <section id="view-chat" class="chat" aria-label="Sohbet">
+        <div id="messages" class="messages">
+          <div id="intro" class="intro">
+            <h2>Dokümanlarına soru sor</h2>
+            <p>Cevaplar yalnızca indeksteki parçalara dayanır ve sayfa atıfı verir. Bilgi yoksa sistem bunu söyler. Her soru bağımsızdır, önceki sorular hatırlanmaz.</p>
+          </div>
+        </div>
+
+        <form id="composer" class="composer">
+          <div class="composer-row">
+            <fieldset class="segmented">
+              <legend class="visually-hidden">Cevaplama yöntemi</legend>
+              <label><input type="radio" name="engine" value="rag" checked><span>Normal RAG</span></label>
+              <label><input type="radio" name="engine" value="agent"><span>LangGraph agent</span></label>
+            </fieldset>
+            <p id="engine-hint" class="muted"></p>
+          </div>
+
+          <details class="settings">
+            <summary>Arama ayarları</summary>
+            <div class="settings-grid">
+              <label>Arama
+                <select name="mode">
+                  <option value="hybrid">Hybrid (Dense + BM25)</option>
+                  <option value="dense">Dense</option>
+                  <option value="bm25">BM25</option>
+                </select>
+              </label>
+              <label>Re-ranker
+                <select name="reranker">
+                  <option value="onnx">ONNX</option>
+                  <option value="none">Kapalı</option>
+                </select>
+              </label>
+              <label>Arama başına parça
+                <input name="top_k" type="number" min="1" max="15" placeholder="Varsayılan">
+              </label>
+              <label>Model düşünmesi
+                <select name="thinking">
+                  <option value="">Sunucu ayarı</option>
+                  <option value="off">Kapalı</option>
+                  <option value="low">Düşük</option>
+                  <option value="default">Model varsayılanı</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <div class="ask">
+            <label class="visually-hidden" for="question">Sorun</label>
+            <textarea id="question" rows="2" maxlength="2000" required placeholder="Sorunu yaz"></textarea>
+            <button type="submit" id="send" class="primary">Sor</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="view-eval" class="eval" aria-label="Ölçüm" hidden>
+        <div class="section-head">
+          <h2>Ölçüm sonuçları</h2>
+          <button type="button" id="refresh-eval" class="quiet">Yenile</button>
+        </div>
+        <div id="eval-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form method="dialog">
+      <h2 id="delete-title">Doküman silinsin mi?</h2>
+      <p id="delete-text"></p>
+      <div class="dialog-actions">
+        <button value="cancel" autofocus>Vazgeç</button>
+        <button value="delete" class="danger">Sil</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
