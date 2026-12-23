@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 import re
 from dataclasses import dataclass
+import tempfile
 from typing import Literal
 import unicodedata
 
@@ -246,11 +248,25 @@ class BM25Index:
             self._rebuild_bm25()
 
     def _save(self) -> None:
+        """`bm25_chunks.json` dosyasını aynı dizinde geçici dosya + `fsync` + `os.replace` ile atomik yazar."""
         self.persist_dir.mkdir(parents=True, exist_ok=True)
-        payload = [chunk_to_dict(c) for c in self._chunks]
-        tmp = self._chunks_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(self._chunks_path)
+        payload_text = json.dumps(
+            [chunk_to_dict(c) for c in self._chunks], ensure_ascii=False, indent=2
+        )
+        fd, tmp_name = tempfile.mkstemp(
+            dir=str(self.persist_dir), prefix=".bm25_chunks_", suffix=".tmp"
+        )
+        tmp_path = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(payload_text)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp_path, self._chunks_path)
+        except Exception:
+            if tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+            raise
 
     def upsert_chunks(self, chunks: list[Chunk]) -> int:
         """Parçaları ekler veya `chunk_id` eşleşirse günceller (`SparseIndexHook` uyumlu)."""

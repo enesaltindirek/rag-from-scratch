@@ -55,8 +55,14 @@ class Settings:
     chunk_size: int = 512
     chunk_overlap: int = 64
     top_k: int = 5
+    rerank_candidate_k: int = 15
     max_file_size_mb: float = 25.0
 
+    reranker_provider: str = "onnx"  # onnx | gemini | none
+    reranker_onnx_repo: str = "jinaai/jina-reranker-v2-base-multilingual"
+    reranker_onnx_file: str = "onnx/model_int8.onnx"
+
+    use_query_rewrite: bool = False
     use_contextual_retrieval: bool = False
     eval_cache_dir: Path = PROJECT_ROOT / ".eval_cache"
 
@@ -64,6 +70,9 @@ class Settings:
     def from_env(cls) -> Settings:
         raw_ctx = os.getenv("USE_CONTEXTUAL_RETRIEVAL", "false").strip().lower()
         use_ctx = raw_ctx in {"1", "true", "yes", "on"}
+
+        raw_qrw = os.getenv("USE_QUERY_REWRITE", "false").strip().lower()
+        use_qrw = raw_qrw in {"1", "true", "yes", "on"}
 
         index_rel = os.getenv("INDEX_DIR", "data/index").strip()
         cache_rel = os.getenv("EVAL_CACHE_DIR", ".eval_cache").strip()
@@ -87,7 +96,14 @@ class Settings:
             chunk_size=int(os.getenv("CHUNK_SIZE", "512")),
             chunk_overlap=int(os.getenv("CHUNK_OVERLAP", "64")),
             top_k=int(os.getenv("TOP_K", "5")),
+            rerank_candidate_k=int(os.getenv("RERANK_CANDIDATE_K", "15")),
             max_file_size_mb=float(os.getenv("MAX_FILE_SIZE_MB", "25.0")),
+            reranker_provider=os.getenv("RERANKER_PROVIDER", "onnx").strip().lower(),
+            reranker_onnx_repo=os.getenv(
+                "RERANKER_ONNX_REPO", "jinaai/jina-reranker-v2-base-multilingual"
+            ).strip(),
+            reranker_onnx_file=os.getenv("RERANKER_ONNX_FILE", "onnx/model_int8.onnx").strip(),
+            use_query_rewrite=use_qrw,
             use_contextual_retrieval=use_ctx,
             eval_cache_dir=cache_path,
         )

@@ -17,6 +17,11 @@ rank-bm25>=0.2.2
 chromadb>=1.5.0
 faiss-cpu>=1.16.0
 
+# Çok dilli saf ONNX Re-ranker çalışma zamanı (Adım 3.5 — PyTorch gerektirmez, CPU üzerinde çalışır)
+onnxruntime>=1.32.0
+tokenizers>=1.0.0
+huggingface-hub>=2.8.0
+
 # Gemini API SDK (Adım 1 Contextual Retrieval, Adım 3.5 Rewrite, Adım 4 Generator — PyPI güncel: 3.12.0)
 google-genai>=3.12.0
 
