@@ -61,17 +61,26 @@ class FaissVectorStore(BaseVectorStore):
             id_to_chunk[int_id] = chunk
             chunk_id_to_int_id[chunk.chunk_id] = int_id
 
-        if loaded_index.ntotal == len(id_to_chunk):
-            self._index = loaded_index
-            self._dim = int(loaded_index.d)
-            self._next_int_id = int(meta.get("next_int_id", max(id_to_chunk.keys(), default=0) + 1))
-            self._id_to_chunk = id_to_chunk
-            self._chunk_id_to_int_id = chunk_id_to_int_id
+        if loaded_index.ntotal != len(id_to_chunk):
+            raise RuntimeError(
+                f"Diskteki FAISS indeksi ({loaded_index.ntotal}) ile metadata ({len(id_to_chunk)}) uyuşmuyor."
+            )
+
+        self._index = loaded_index
+        self._dim = int(loaded_index.d)
+        # Süreç yeniden başlatıldığında mevcut tüm int64 ID'lerden kesin olarak büyük sayaç garantisi
+        min_safe_next_id = max(id_to_chunk.keys(), default=0) + 1
+        saved_next_id = int(meta.get("next_int_id", min_safe_next_id))
+        self._next_int_id = max(saved_next_id, min_safe_next_id)
+        self._id_to_chunk = id_to_chunk
+        self._chunk_id_to_int_id = chunk_id_to_int_id
 
     def _save(self) -> None:
         self.persist_dir.mkdir(parents=True, exist_ok=True)
         if self._index is not None:
-            faiss.write_index(self._index, str(self._index_path))
+            tmp_index = self._index_path.with_suffix(".tmp")
+            faiss.write_index(self._index, str(tmp_index))
+            tmp_index.replace(self._index_path)
 
         payload = {
             "dim": self._dim,
