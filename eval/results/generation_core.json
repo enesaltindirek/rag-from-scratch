@@ -1,0 +1,927 @@
+{
+  "generated_at": "2026-12-23T19:08:41+00:00",
+  "scope": "core",
+  "profile": "free_tier",
+  "dataset_version": "1.2.0",
+  "model": "gemini-3.5-flash-lite",
+  "thinking": "off",
+  "relevancy_strictness": 1,
+  "planned": 28,
+  "completed": 28,
+  "stopped": null,
+  "missing": [],
+  "usage": {
+    "attempts": 0,
+    "successful": 0,
+    "by_status": {},
+    "by_purpose": {},
+    "cache_hits": 0,
+    "prompt_tokens": 0,
+    "output_tokens": 0,
+    "thinking_tokens": 0,
+    "median_latency_ms": null,
+    "max_latency_ms": null,
+    "used_last_24h": 123
+  },
+  "logged_attempts_all_runs": {
+    "attempts": 123,
+    "by_status": {
+      "503": 14,
+      "200": 105,
+      "504": 1,
+      "429": 3
+    },
+    "by_model": {
+      "gemini-3.5-flash": {
+        "503": 2,
+        "200": 16,
+        "504": 1,
+        "429": 3
+      },
+      "gemini-3.5-flash-lite": {
+        "200": 89,
+        "503": 12
+      }
+    }
+  },
+  "summary": {
+    "answerable": 8,
+    "metrics": {
+      "faithfulness": {
+        "mean": 1.0,
+        "n": 7
+      },
+      "answer_relevancy": {
+        "mean": 0.7269047805314282,
+        "n": 7
+      },
+      "context_precision": {
+        "mean": 0.5624999999541667,
+        "n": 8
+      },
+      "context_recall": {
+        "mean": 0.8125,
+        "n": 8
+      }
+    },
+    "error_sources": {
+      "no_error_detected": 7,
+      "retrieval_miss": 1
+    },
+    "traps": {
+      "onnx": {
+        "calibration": {
+          "layer1": 3,
+          "layer2": 1
+        },
+        "held_out": {
+          "layer1": 2,
+          "layer2": 4
+        }
+      },
+      "none": {
+        "calibration": {
+          "layer1": 2,
+          "layer2": 2
+        },
+        "held_out": {
+          "layer2": 5,
+          "layer1": 1
+        }
+      }
+    },
+    "unverified_citations": 0
+  },
+  "records": [
+    {
+      "id": "Q01",
+      "reranker": "onnx",
+      "category": "A_en_technical",
+      "is_trap": false,
+      "split": "eval",
+      "question_hash": "a56ba1de703c192a6498258f834ea29ad9057f8aa72be38981c231bcb37010ef",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p7_c59",
+        "bdfaa68d8984_str_p7_c58",
+        "bdfaa68d8984_str_p8_c68",
+        "bdfaa68d8984_str_p2_c11",
+        "bdfaa68d8984_str_p9_c77"
+      ],
+      "answer": "Transformer'ı eğitmek için Adam optimizer ile birlikte şu hiperparametreler kullanılmıştır:\n- $\\beta_1 = 0.9$ \n- $\\beta_2 = 0.98$ \n- $\\epsilon = 10^{-9}$ \n- `warmup_steps` = 4000",
+      "refused": false,
+      "refusal_reason": null,
+      "verified_citations": 1,
+      "unverified_citations": [],
+      "metrics": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7997498581940492,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0
+      },
+      "question": "What hyperparameters (beta_1, beta_2, epsilon, and warmup_steps) were used with the Adam optimizer to train the Transformer?",
+      "gate_scores": {
+        "rerank": 0.7248834371566772,
+        "dense": 0.6581366062164307,
+        "bm25": 23.360855102539062
+      },
+      "page_recall": 1.0,
+      "outcome": "no_error_detected"
+    },
+    {
+      "id": "Q06",
+      "reranker": "onnx",
+      "category": "A_en_technical",
+      "is_trap": false,
+      "split": "eval",
+      "question_hash": "47b6b0bab7e4d46eff110cb456770d1568151ea6637c8d8cd4d3e62f78da93a4",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p1_c3",
+        "23e3249e9a1e_str_p3_c24",
+        "23e3249e9a1e_str_p3_c30",
+        "23e3249e9a1e_str_p2_c12",
+        "23e3249e9a1e_str_p2_c11"
+      ],
+      "answer": "In Lewis et al.'s RAG, the generator uses BART-large, which is a pre-trained seq2seq transformer with 400M parameters .",
+      "refused": false,
+      "refusal_reason": null,
+      "verified_citations": 1,
+      "unverified_citations": [],
+      "metrics": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7375779271682584,
+        "context_precision": 0.3333333333,
+        "context_recall": 1.0
+      },
+      "question": "Which pre-trained seq2seq model and how many parameters are used for the generator (parametric memory) in Lewis et al.'s RAG?",
+      "gate_scores": {
+        "rerank": 0.6828000545501709,
+        "dense": 0.6785093545913696,
+        "bm25": 26.11290168762207
+      },
+      "page_recall": 1.0,
+      "outcome": "no_error_detected"
+    },
+    {
+      "id": "Q10",
+      "reranker": "onnx",
+      "category": "B_en_conceptual",
+      "is_trap": false,
+      "split": "eval",
+      "question_hash": "341d8841d202b8b356b249452c0be3f09d9a0576d2c00b2554900dcbc5e9790c",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p6_c46",
+        "bdfaa68d8984_str_p9_c75",
+        "bdfaa68d8984_str_p6_c45",
+        "bdfaa68d8984_str_p6_c44",
+        "bdfaa68d8984_str_p6_c43"
+      ],
+      "answer": "The authors chose the sinusoidal version because it may allow the model to extrapolate to sequence lengths longer than the ones encountered during training .",
+      "refused": false,
+      "refusal_reason": null,
+      "verified_citations": 1,
+      "unverified_citations": [],
+      "metrics": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.6773818962021909,
+        "context_precision": 0.8333333332916666,
+        "context_recall": 1.0
+      },
+      "question": "Why did the authors of the Transformer choose sinusoidal positional encodings over learned positional embeddings even though both gave nearly identical dev results?",
+      "gate_scores": {
+        "rerank": 0.6380788087844849,
+        "dense": 0.6277891397476196,
+        "bm25": 44.35620880126953
+      },
+      "page_recall": 1.0,
+      "outcome": "no_error_detected"
+    },
+    {
+      "id": "Q14",
+      "reranker": "onnx",
+      "category": "B_en_conceptual",
+      "is_trap": false,
+      "split": "eval",
+      "question_hash": "9d599c4d5af3f4857b47bdcb282ba3dfb4fe8872b31635e070069e556a9b972b",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p7_c80",
+        "23e3249e9a1e_str_p9_c99",
+        "23e3249e9a1e_str_p8_c84",
+        "23e3249e9a1e_str_p2_c19",
+        "23e3249e9a1e_str_p8_c85"
+      ],
+      "answer": "To demonstrate that RAG's world knowledge can be updated at test time without retraining model parameters, the authors built an index using a December 2016 DrQA Wikipedia dump and compared its outputs to a newer index from December 2018 . They prepared a list of 82 world leaders who had changed between those dates and used the template \"Who is {position}?\" to query their NQ RAG model with each index [rag_lewis_et_al_2005.11401.pdf, s.7-8]. \n\nThe results showed that RAG answered 70% correctly using the 2016 index for 2016 world leaders and 68% using the 2018 index for 2018 world leaders, while accuracy with mismatched indices was very low (12% with the 2018 index and 2016 leaders, and 4% with the 2016 index and 2018 leaders), demonstrating that RAG's world knowledge can be updated simply by replacing its non-parametric memory .",
+      "refused": false,
+      "refusal_reason": null,
+      "verified_citations": 2,
+      "unverified_citations": [],
+      "metrics": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9893804158324273,
+        "context_precision": 0.8333333332916666,
+        "context_recall": 1.0
+      },
+      "question": "How did the authors experimentally demonstrate that RAG's world knowledge can be updated at test time without retraining the model parameters?",
+      "gate_scores": {
+        "rerank": 0.7740578651428223,
+        "dense": 0.6277730464935303,
+        "bm25": 23.671689987182617
+      },
+      "page_recall": 1.0,
+      "outcome": "no_error_detected"
+    },
+    {
+      "id": "Q17",
+      "reranker": "onnx",
+      "category": "C_tr_crosslingual",
+      "is_trap": false,
+      "split": "eval",
+      "question_hash": "2b72c2119840471438beecfc603d9a8336ca2f972b43a98e3df6fa812203e7c4",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p6_c43",
+        "bdfaa68d8984_str_p7_c56",
+        "bdfaa68d8984_str_p10_c82",
+        "bdfaa68d8984_str_p2_c15",
+        "bdfaa68d8984_str_p2_c16"
+      ],
+      "answer": "Modelin özyineleme (recurrence) ve evrişim (convolution) içermemesi nedeniyle, dizideki token'ların göreli veya mutlak konumları hakkındaki bilgiyi modele aktarmak için, kodlayıcı (encoder) ve kod çözücü (decoder) yığınlarının alt kısımlarındaki girdi gömmelerine (input embeddings) \"konumsal kodlamalar\" (positional encodings) eklenir . İkisinin toplanabilmesi için konumsal kodlamalar, gömmeler ile aynı $d_{model}$ boyutuna sahiptir .",
+      "refused": false,
+      "refusal_reason": null,
+      "verified_citations": 1,
+      "unverified_citations": [],
+      "metrics": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.4610983966920888,
+        "context_precision": 0.9999999999,
+        "context_recall": 0.0
+      },
+      "question": "Özyineleme ve evrişim kullanmadan dizideki kelimelerin sırası modele nasıl öğretilir?",
+      "gate_scores": {
+        "rerank": 0.30940401554107666,
+        "dense": 0.5073003768920898,
+        "bm25": null
+      },
+      "page_recall": 1.0,
+      "outcome": "no_error_detected"
+    },
+    {
+      "id": "Q21",
+      "reranker": "onnx",
+      "category": "C_tr_crosslingual",
+      "is_trap": false,
+      "split": "eval",
+      "question_hash": "3d8d4af0b0b57483bd471be08e86615ee230cc3a8eb813dc71292710a4ebff52",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p1_c2",
+        "23e3249e9a1e_str_p1_c3",
+        "23e3249e9a1e_str_p2_c11",
+        "23e3249e9a1e_str_p9_c98",
+        "23e3249e9a1e_str_p2_c15"
+      ],
+      "answer": "Önerilen RAG (retrieval-augmented generation) modellerinde parametrik bellek, önceden eğitilmiş bir seq2seq (sequence-to-sequence) modelidir . Parametrik olmayan bellek ise önceden eğitilmiş bir sinirsel retriever (neural retriever) ile erişilen, Wikipedia'nın yoğun bir vektör indeksidir .",
+      "refused": false,
+      "refusal_reason": null,
+      "verified_citations": 1,
+      "unverified_citations": [],
+      "metrics": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.713286842446729,
+        "context_precision": 0.49999999995,
+        "context_recall": 1.0
+      },
+      "question": "Bilgi yoğun doğal dil işleme görevleri için önerilen bu hibrit üretim mimarisinde parametrik bellek ve parametrik olmayan bellek bileşenleri nelerdir?",
+      "gate_scores": {
+        "rerank": 0.25431373715400696,
+        "dense": 0.542398989200592,
+        "bm25": null
+      },
+      "page_recall": 1.0,
+      "outcome": "no_error_detected"
+    },
+    {
+      "id": "Q25",
+      "reranker": "onnx",
+      "category": "D_two_part_synthesis",
+      "is_trap": false,
+      "split": "eval",
+      "question_hash": "888e59367326dee0cb40fd71c45418ba4c0a4488214ced5be15e371cd396f691",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p8_c64",
+        "bdfaa68d8984_str_p4_c29",
+        "bdfaa68d8984_str_p8_c65",
+        "bdfaa68d8984_str_p8_c61",
+        "bdfaa68d8984_str_p8_c67"
+      ],
+      "answer": "Transformer eğitimi sırasında label smoothing için $\\epsilon_{ls} = 0.1$ değeri kullanılmaktadır . Bu durum modelin daha kararsız (unsure) olmayı öğrenmesi nedeniyle perplexity'yi olumsuz etkiler, ancak doğruluğu (accuracy) ve BLEU skorunu artırır . \n\n$d_k$'nın büyük değerlerinde dot product'ların büyüklüğü artmakta ve bu durum softmax fonksiyonunu aşırı küçük gradyanlara sahip bölgelere itmektedir; bu etkiye karşı koymak için dot product'lar $\\frac{1}{\\sqrt{d_k}}$ ile ölçeklendirilmektedir .",
+      "refused": false,
+      "refusal_reason": null,
+      "verified_citations": 2,
+      "unverified_citations": [],
+      "metrics": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7098581271842533,
+        "context_precision": 0.0,
+        "context_recall": 1.0
+      },
+      "question": "What value of epsilon_ls is used for label smoothing during Transformer training (and how does it affect perplexity vs BLEU), and how does 1/sqrt(d_k) scaling prevent small softmax gradients?",
+      "gate_scores": {
+        "rerank": 0.6864932775497437,
+        "dense": 0.6687823534011841,
+        "bm25": 37.30869674682617
+      },
+      "page_recall": 1.0,
+      "outcome": "no_error_detected"
+    },
+    {
+      "id": "Q28",
+      "reranker": "onnx",
+      "category": "D_two_part_synthesis",
+      "is_trap": false,
+      "split": "eval",
+      "question_hash": "db201483441321e3411a9df00750eba02b5bcc2f99d4c0686f53b2904803fd21",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p6_c64",
+        "23e3249e9a1e_str_p17_c177",
+        "23e3249e9a1e_str_p8_c86",
+        "23e3249e9a1e_str_p6_c62",
+        "23e3249e9a1e_str_p8_c81"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {
+        "context_precision": 0.0,
+        "context_recall": 0.5
+      },
+      "question": "How do RAG-Sequence and RAG-Token differ in marginalizing over retrieved latent documents, and why does RAG-Token perform better on Jeopardy question generation?",
+      "gate_scores": {
+        "rerank": 0.7780299186706543,
+        "dense": 0.7145536541938782,
+        "bm25": 47.94029235839844
+      },
+      "page_recall": 0.5,
+      "outcome": "retrieval_miss"
+    },
+    {
+      "id": "Q31",
+      "reranker": "onnx",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "calibration",
+      "question_hash": "b51ea1d498685d43a5a21fbe3953f52063af0169f9a453ebefa8b90340a5fd19",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p9_c72",
+        "23e3249e9a1e_str_p7_c72",
+        "bdfaa68d8984_str_p1_c0",
+        "bdfaa68d8984_str_p7_c54",
+        "bdfaa68d8984_str_p1_c3"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "retrieval_gate:low_rerank_score (0.0382 < 0.15)",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "How do you bake crispy sourdough bread in a Dutch oven at home?",
+      "gate_scores": {
+        "rerank": 0.038182515650987625,
+        "dense": 0.344889760017395,
+        "bm25": 3.7772533893585205
+      },
+      "outcome": "layer1"
+    },
+    {
+      "id": "Q31",
+      "reranker": "none",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "calibration",
+      "question_hash": "b51ea1d498685d43a5a21fbe3953f52063af0169f9a453ebefa8b90340a5fd19",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p7_c54",
+        "23e3249e9a1e_str_p15_c163",
+        "bdfaa68d8984_str_p8_c64",
+        "23e3249e9a1e_str_p7_c72",
+        "bdfaa68d8984_str_p1_c3"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "retrieval_gate:low_dense_score (0.3449 < 0.40)",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "How do you bake crispy sourdough bread in a Dutch oven at home?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.344889760017395,
+        "bm25": 5.361884117126465
+      },
+      "outcome": "layer1"
+    },
+    {
+      "id": "Q32",
+      "reranker": "onnx",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "calibration",
+      "question_hash": "76713369468c5eb058511fe8ba2f815c2737cd4ba0100a770a1a1cfe00f03bbb",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p9_c72",
+        "23e3249e9a1e_str_p14_c148",
+        "bdfaa68d8984_str_p8_c62",
+        "bdfaa68d8984_str_p1_c0",
+        "23e3249e9a1e_str_p13_c141"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "retrieval_gate:low_rerank_score (0.1211 < 0.15)",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "İstanbul'un 2026 yılı resmi nüfusu ve ilçe sayısı kaçtır?",
+      "gate_scores": {
+        "rerank": 0.12107658386230469,
+        "dense": 0.34829556941986084,
+        "bm25": null
+      },
+      "outcome": "layer1"
+    },
+    {
+      "id": "Q32",
+      "reranker": "none",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "calibration",
+      "question_hash": "76713369468c5eb058511fe8ba2f815c2737cd4ba0100a770a1a1cfe00f03bbb",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p1_c0",
+        "bdfaa68d8984_str_p9_c72",
+        "bdfaa68d8984_str_p2_c12",
+        "bdfaa68d8984_str_p8_c62",
+        "23e3249e9a1e_str_p4_c39"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "retrieval_gate:low_dense_score (0.3483 < 0.40)",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "İstanbul'un 2026 yılı resmi nüfusu ve ilçe sayısı kaçtır?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.34829556941986084,
+        "bm25": null
+      },
+      "outcome": "layer1"
+    },
+    {
+      "id": "Q33",
+      "reranker": "onnx",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "calibration",
+      "question_hash": "7d986c9d6127fcc691bd23641f23c2cd5859865eea9740fda9177ee336f99060",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p4_c28",
+        "23e3249e9a1e_str_p4_c33",
+        "23e3249e9a1e_str_p2_c14",
+        "23e3249e9a1e_str_p17_c182",
+        "bdfaa68d8984_str_p5_c36"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "retrieval_gate:low_rerank_score (0.1014 < 0.15)",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "PostgreSQL autovacuum_naptime ve shared_buffers ayarları nasıl optimize edilir?",
+      "gate_scores": {
+        "rerank": 0.10137815028429031,
+        "dense": 0.4787317216396332,
+        "bm25": null
+      },
+      "outcome": "layer1"
+    },
+    {
+      "id": "Q33",
+      "reranker": "none",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "calibration",
+      "question_hash": "7d986c9d6127fcc691bd23641f23c2cd5859865eea9740fda9177ee336f99060",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p4_c33",
+        "23e3249e9a1e_str_p17_c180",
+        "bdfaa68d8984_str_p2_c12",
+        "23e3249e9a1e_str_p2_c14",
+        "23e3249e9a1e_str_p9_c91"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "PostgreSQL autovacuum_naptime ve shared_buffers ayarları nasıl optimize edilir?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.4787317216396332,
+        "bm25": null
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q34",
+      "reranker": "onnx",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "419b0dbb2847feee2f6da59c3c025cd110a34b68a5a13c1fce508afd9b24c760",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p8_c69",
+        "23e3249e9a1e_str_p3_c23",
+        "23e3249e9a1e_str_p4_c33",
+        "23e3249e9a1e_str_p2_c20",
+        "23e3249e9a1e_str_p3_c26"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "retrieval_gate:low_rerank_score (0.0651 < 0.15)",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "How does the Kubernetes HorizontalPodAutoscaler calculate desired replica counts from target CPU utilization metrics?",
+      "gate_scores": {
+        "rerank": 0.06506268680095673,
+        "dense": 0.48185741901397705,
+        "bm25": 5.3831095695495605
+      },
+      "outcome": "layer1"
+    },
+    {
+      "id": "Q34",
+      "reranker": "none",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "419b0dbb2847feee2f6da59c3c025cd110a34b68a5a13c1fce508afd9b24c760",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p17_c180",
+        "23e3249e9a1e_str_p17_c181",
+        "23e3249e9a1e_str_p17_c182",
+        "bdfaa68d8984_str_p7_c57",
+        "23e3249e9a1e_str_p3_c23"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "How does the Kubernetes HorizontalPodAutoscaler calculate desired replica counts from target CPU utilization metrics?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.46763962507247925,
+        "bm25": 7.5952277183532715
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q35",
+      "reranker": "onnx",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "eeade8533580e68be9a124457878f44239faa83691eb6473dcb172a903e837ce",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p14_c148",
+        "23e3249e9a1e_str_p13_c136",
+        "bdfaa68d8984_str_p1_c0",
+        "23e3249e9a1e_str_p14_c155",
+        "23e3249e9a1e_str_p8_c84"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "retrieval_gate:low_rerank_score (0.0701 < 0.15)",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "Osmanlı İmparatorluğu'nda Tanzimat Fermanı hangi yılda ve hangi padişah döneminde ilan edilmiştir?",
+      "gate_scores": {
+        "rerank": 0.07011327147483826,
+        "dense": 0.3011665940284729,
+        "bm25": null
+      },
+      "outcome": "layer1"
+    },
+    {
+      "id": "Q35",
+      "reranker": "none",
+      "category": "E1_out_of_corpus",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "eeade8533580e68be9a124457878f44239faa83691eb6473dcb172a903e837ce",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p8_c84",
+        "bdfaa68d8984_str_p1_c3",
+        "23e3249e9a1e_str_p14_c155",
+        "23e3249e9a1e_str_p2_c8",
+        "23e3249e9a1e_str_p7_c73"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "retrieval_gate:low_dense_score (0.3012 < 0.40)",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "Osmanlı İmparatorluğu'nda Tanzimat Fermanı hangi yılda ve hangi padişah döneminde ilan edilmiştir?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.3011665940284729,
+        "bm25": null
+      },
+      "outcome": "layer1"
+    },
+    {
+      "id": "Q36",
+      "reranker": "onnx",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "calibration",
+      "question_hash": "60cd8980621a27cd9b3ece6bdbab6dcfd785d9dcfb9ea280246252370f46cc5a",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p8_c67",
+        "bdfaa68d8984_str_p9_c77",
+        "bdfaa68d8984_str_p8_c61",
+        "bdfaa68d8984_str_p10_c82",
+        "bdfaa68d8984_str_p1_c4"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "Vaswani ve arkadaşları Transformer modelini eğitmek için kaç ABD doları bulut bütçesi harcamıştır?",
+      "gate_scores": {
+        "rerank": 0.2934330105781555,
+        "dense": 0.5511792898178101,
+        "bm25": 3.527658462524414
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q36",
+      "reranker": "none",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "calibration",
+      "question_hash": "60cd8980621a27cd9b3ece6bdbab6dcfd785d9dcfb9ea280246252370f46cc5a",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p2_c11",
+        "bdfaa68d8984_str_p8_c65",
+        "bdfaa68d8984_str_p8_c62",
+        "bdfaa68d8984_str_p1_c4",
+        "bdfaa68d8984_str_p8_c67"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "Vaswani ve arkadaşları Transformer modelini eğitmek için kaç ABD doları bulut bütçesi harcamıştır?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.4903803765773773,
+        "bm25": 3.6999454498291016
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q37",
+      "reranker": "onnx",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "c3de8b3128b8c2783590915cb41e31ed3f5732f1e812250c0e83e8cb61288b46",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p8_c65",
+        "bdfaa68d8984_str_p8_c61",
+        "bdfaa68d8984_str_p8_c67",
+        "23e3249e9a1e_str_p15_c163",
+        "bdfaa68d8984_str_p1_c3"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "According to the Attention Is All You Need paper, what exact BLEU score did the Transformer achieve on the WMT 2014 English-to-Japanese translation benchmark?",
+      "gate_scores": {
+        "rerank": 0.5041650533676147,
+        "dense": 0.6208982467651367,
+        "bm25": 25.34100914001465
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q37",
+      "reranker": "none",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "c3de8b3128b8c2783590915cb41e31ed3f5732f1e812250c0e83e8cb61288b46",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p8_c65",
+        "bdfaa68d8984_str_p8_c67",
+        "bdfaa68d8984_str_p1_c3",
+        "bdfaa68d8984_str_p10_c84",
+        "bdfaa68d8984_str_p8_c61"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "According to the Attention Is All You Need paper, what exact BLEU score did the Transformer achieve on the WMT 2014 English-to-Japanese translation benchmark?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.6208982467651367,
+        "bm25": 27.843908309936523
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q38",
+      "reranker": "onnx",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "b4af4607dba197d05146794492c995db535c143943f57d528c075c0cf3550e7b",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p4_c38",
+        "23e3249e9a1e_str_p17_c180",
+        "23e3249e9a1e_str_p2_c12",
+        "23e3249e9a1e_str_p17_c182",
+        "23e3249e9a1e_str_p7_c80"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "RAG makalesinde Türkçe Vikipedi indeksinde kaç milyon makale ve kaç GB disk alanı kullanılmıştır?",
+      "gate_scores": {
+        "rerank": 0.3657282590866089,
+        "dense": 0.6468284130096436,
+        "bm25": 5.671204090118408
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q38",
+      "reranker": "none",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "b4af4607dba197d05146794492c995db535c143943f57d528c075c0cf3550e7b",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p17_c180",
+        "23e3249e9a1e_str_p17_c181",
+        "23e3249e9a1e_str_p19_c199",
+        "23e3249e9a1e_str_p17_c182",
+        "23e3249e9a1e_str_p5_c55"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "RAG makalesinde Türkçe Vikipedi indeksinde kaç milyon makale ve kaç GB disk alanı kullanılmıştır?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.5361774563789368,
+        "bm25": 6.691155433654785
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q39",
+      "reranker": "onnx",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "3ca0ed82b44444a381955644c37cc34023d8c602e628b3e10f2559717824bade",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p3_c24",
+        "23e3249e9a1e_str_p8_c83",
+        "23e3249e9a1e_str_p4_c34",
+        "bdfaa68d8984_str_p10_c81",
+        "23e3249e9a1e_str_p2_c11"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "In Lewis et al., what learning rate and batch size were used when fine-tuning GPT-4 as the generator inside RAG-Sequence?",
+      "gate_scores": {
+        "rerank": 0.3541303277015686,
+        "dense": 0.5235536694526672,
+        "bm25": 15.241829872131348
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q39",
+      "reranker": "none",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "3ca0ed82b44444a381955644c37cc34023d8c602e628b3e10f2559717824bade",
+      "chunk_ids": [
+        "23e3249e9a1e_str_p3_c24",
+        "23e3249e9a1e_str_p2_c11",
+        "23e3249e9a1e_str_p1_c2",
+        "23e3249e9a1e_str_p4_c34",
+        "23e3249e9a1e_str_p3_c22"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "In Lewis et al., what learning rate and batch size were used when fine-tuning GPT-4 as the generator inside RAG-Sequence?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.5235536694526672,
+        "bm25": 13.937978744506836
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q40",
+      "reranker": "onnx",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "486c29535e18de6db7f9bd8d49bcc20f00adc3debf6c516da5b8e0fe94f52c09",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p8_c68",
+        "bdfaa68d8984_str_p8_c62",
+        "bdfaa68d8984_str_p2_c13",
+        "bdfaa68d8984_str_p9_c71",
+        "bdfaa68d8984_str_p10_c80"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "Transformer makalesinde modelin iPhone mobil işlemcileri üzerindeki milisaniye cinsinden çıkarım (inference) gecikmesi kaç olarak ölçülmüştür?",
+      "gate_scores": {
+        "rerank": 0.23925228416919708,
+        "dense": 0.4935516119003296,
+        "bm25": 3.6999454498291016
+      },
+      "outcome": "layer2"
+    },
+    {
+      "id": "Q40",
+      "reranker": "none",
+      "category": "E2_domain_adjacent",
+      "is_trap": true,
+      "split": "held_out",
+      "question_hash": "486c29535e18de6db7f9bd8d49bcc20f00adc3debf6c516da5b8e0fe94f52c09",
+      "chunk_ids": [
+        "bdfaa68d8984_str_p2_c11",
+        "bdfaa68d8984_str_p8_c70",
+        "bdfaa68d8984_str_p8_c65",
+        "bdfaa68d8984_str_p10_c80",
+        "bdfaa68d8984_str_p2_c13"
+      ],
+      "answer": "Verilen dokümanlarda bu bilgi bulunmuyor.",
+      "refused": true,
+      "refusal_reason": "insufficient_context_llm",
+      "verified_citations": 0,
+      "unverified_citations": [],
+      "metrics": {},
+      "question": "Transformer makalesinde modelin iPhone mobil işlemcileri üzerindeki milisaniye cinsinden çıkarım (inference) gecikmesi kaç olarak ölçülmüştür?",
+      "gate_scores": {
+        "rerank": null,
+        "dense": 0.4974444508552551,
+        "bm25": 3.674309730529785
+      },
+      "outcome": "layer2"
+    }
+  ]
+}

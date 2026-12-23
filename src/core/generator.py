@@ -4,15 +4,16 @@
 1. Katman (Retrieval Güven Kapısı — Pre-LLM):
    Aktif sıralayıcıya göre kalibre edilmiş alt eşik kontrolü yapar:
    - Re-ranker aktifse (`onnx` veya `gemini`): `top1.rerank_score < REFUSAL_MIN_RERANK_SCORE` (varsayılan `0.15`).
-     *Neden 0.15?* Ampirik ölçümümüzde korpus dışı sorular `p <= 0.103` üretirken, geçerli Türkçe->İngilizce
-     çapraz-dil soruları `p >= 0.309` üretmektedir; `0.50` gibi yüksek sabit bir eşik geçerli TR->EN soruları
+     *Neden 0.15?* 42 soruluk golden dataset'te korpus dışı sorular en fazla `p = 0.121` (held-out: `0.070`),
+     cevaplanabilir 32 soru ise en az `p = 0.254` üretmektedir (en düşüğü Türkçe->İngilizce çapraz-dil);
+     `0.50` gibi yüksek sabit bir eşik geçerli TR->EN soruları
      yanlışlıkla reddederdi.
    - Re-ranker kapalıysa (`none`): Dense kosinüs `< 0.40` (ve güçlü BM25 eşleşmesi yoksa) veya BM25-only `< 3.0`.
    1. Katmanda elenen sorular için **0 LLM token** harcanır ve doğrudan `REFUSAL_MESSAGE` döndürülür.
 
 2. Katman (Prompt-Tabanlı Bağlam İçi Doğrulama + Atıf Tutarlılık Denetimi — Post-LLM):
    "Transformer eğitiminde kaç dolar bulut bütçesi harcandı?" gibi dokümanla aynı kelimeleri paylaşıp
-   yüksek retrieval skoru (`p ~ 0.40`) alan ancak cevabı metinde bulunmayan tuzak soruları yakalar.
+   yüksek retrieval skoru (ölçümde `p = 0.24-0.50`) alan ancak cevabı metinde bulunmayan tuzak soruları yakalar.
    Ayrıca modelin ürettiği tüm `[dosya, s.X]` atıflarını gerçekten gönderilen `RetrievedChunk` listesiyle
    karşılaştırarak uydurma sayfa/kaynak atıflarını doğrular.
 """

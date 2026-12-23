@@ -4,7 +4,7 @@ Sıfırdan, ölçülebilir ve modüler **Retrieval-Augmented Generation (RAG)** 
 
 Bu proje; hazır çatıların (LangChain / LlamaIndex) arkasına gizlenen RAG mekanizmalarını önce **saf Python** ile sıfırdan inşa etmek, ardından aynı çekirdeği **4 farklı vektör deposu**, **Hybrid Search (Dense + BM25 + RRF)**, **Ragas değerlendirme deneyleri**, **LangChain / LangGraph Agentic RAG** katmanı ve **FastAPI + saf HTML/CSS/JS** arayüzü ile üretim standartlarında sunmak amacıyla geliştirilmektedir.
 
-> **Durum:** 🚧 Adım 0 tamamlandı (Repo iskeleti, ortam yapılandırması ve örnek arXiv veri seti). Adım adım geliştirme devam ediyor.
+> **Durum:** 🚧 Adım 5 tamamlandı (çekirdek RAG, 4 vektör deposu, hybrid arama, re-ranking ve değerlendirme deneyleri). Sırada Adım 6 var: LangChain/LangGraph agent katmanı, FastAPI ve web arayüzü.
 
 ---
 
@@ -68,7 +68,7 @@ rag-from-scratch/
 │   ├── uploads/             # Kullanıcı yüklemeleri (.gitignore ile hariç tutulur)
 │   └── index/               # Yerel vektör/BM25 indeksleri (.gitignore ile hariç tutulur)
 ├── docs/                    # Ek mimari notlar ve ekran görüntüleri
-├── eval/                    # 40 soruluk golden dataset ve Ragas / Hit@K değerlendirme betikleri
+├── eval/                    # 42 soruluk golden dataset ve Ragas / Hit@K değerlendirme betikleri
 ├── scripts/                 # Yardımcı kurulum ve veri indirme araçları
 ├── src/
 │   ├── core/                # Saf Python: ingest, chunker, contextual, embedder, retriever, reranker, generator
@@ -119,29 +119,58 @@ pip install -r requirements.txt
 
 ---
 
-## Kontrollü Deneyler ve Değerlendirme Tabloları *(Adım 5'te doldurulacak)*
+## Kontrollü Deneyler ve Değerlendirme Tabloları
 
-40 soruluk `eval/golden_dataset.json` (doküman içi teknik sorular + doküman dışı tuzak sorular) üzerinde ölçülecek metrikler:
+Ölçümler 42 soruluk [`eval/golden_dataset.json`](eval/golden_dataset.json) üzerinde yapıldı: kanıt sayfaları PDF'lerden doğrulanmış 32 cevaplanabilir soru ve 10 tuzak soru. Arama metrikleri sayfa düzeyindedir. Korpus iki makaleden oluşur; sonuçlar başka dokümanlara doğrudan genellenemez.
 
-### Deney 1: Chunk Boyutu Etkisi (`overlap` sabit oranlı)
-| Chunk Size | Hit@5 | MRR | Context Precision | Context Recall | Faithfulness |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `256` | — | — | — | — | — |
-| `512` *(varsayılan)* | — | — | — | — | — |
-| `1024` | — | — | — | — | — |
+### Deney 1: Parça Boyutu (Hybrid + ONNX re-ranker, 32 soru)
+| Parça boyutu | Parça sayısı | Hit@5 | MRR@5 | Recall@5 |
+| :--- | :---: | :---: | :---: | :---: |
+| `256` | 640 | 32/32 | 0.906 | 0.969 |
+| `512` *(varsayılan)* | 313 | 32/32 | 0.932 | 0.953 |
+| `1024` | 162 | 32/32 | 0.928 | 0.969 |
 
-### Deney 2: Arama Stratejisi Karşılaştırması
-| Strateji | Hit@5 | MRR | Answer Relevancy | Faithfulness | Ort. Gecikme (ms) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Dense Only (`bge-m3`) | — | — | — | — | — |
-| BM25 Only | — | — | — | — | — |
-| Hybrid (`Dense + BM25 + RRF`) | — | — | — | — | — |
-| Hybrid + Re-ranking | — | — | — | — | — |
+Bu veri setinde üç boyut arasında anlamlı bir fark yok.
 
-### Deney 3: Tuzak Sorularda Reddetme (Refusal) Doğruluğu
-| Senaryo | Beklenen Davranış | Başarı Oranı |
-| :--- | :--- | :---: |
-| Doküman dışı tuzak sorular (~5 soru) | `"Verilen dokümanlarda bu bilgi bulunmuyor"` | — |
+### Deney 2: Arama Stratejisi (`512`, 32 soru)
+| Strateji | Hit@5 | MRR@5 | Recall@5 |
+| :--- | :---: | :---: | :---: |
+| Dense (`bge-m3`) | 30/32 | 0.792 | 0.891 |
+| BM25 | 24/32 | 0.652 | 0.719 |
+| Hybrid (`Dense + BM25 + RRF`) | 31/32 | 0.799 | 0.953 |
+| Hybrid + ONNX re-ranker | 32/32 | 0.932 | 0.953 |
+
+- BM25, İngilizce makalelere sorulan 8 Türkçe sorunun hiçbirinde doğru sayfayı bulamadı; bu açığı dense arama kapatıyor.
+- Re-ranker ilk doğru sayfayı yukarı taşıyor, ancak iki sayfa gerektiren sentez sorularında recall'u 0.92'den 0.75'e düşürüyor.
+
+### Deney 3: Üretim Kalitesi ve Reddetme
+
+Cevaplanabilir 32 sorunun 8'i (her kategoriden 2) ve 10 tuzak sorunun tamamı çalıştırıldı. Üretici ve judge aynı modeldir (`gemini-3.5-flash-lite`), bu yüzden Ragas puanları iyimser olabilir. `answer_relevancy`, `strictness=1` ile hesaplandı. Koşu `gemini-3.5-flash` ile başladı ve ücretsiz katmanın kota hatası (429) üzerine model değiştirildi; aşağıdaki sonuçların tamamı `flash-lite` modeline aittir.
+
+| Ragas metriği | Ortalama | Soru |
+| :--- | :---: | :---: |
+| Faithfulness | 1.000 | 7 |
+| Answer relevancy | 0.727 | 7 |
+| Context precision | 0.562 | 8 |
+| Context recall | 0.812 | 8 |
+
+| Tuzak sorular (10) | 1. katman reddi (LLM'siz) | 2. katman reddi (LLM) | Uydurma cevap |
+| :--- | :---: | :---: | :---: |
+| ONNX re-ranker açık | 5 | 5 | 0 |
+| Re-ranker kapalı | 3 | 7 | 0 |
+
+Ortalamaların arkasındaki tekil durumlar:
+- **Q28 (yanlış ret):** Gereken iki sayfadan biri 15 adayın içindeydi, ancak re-ranker onu 6. sıraya koydu (0.708; 5. sıradaki 0.713). Model yarım cevap vermek yerine soruyu reddetti.
+- **Q17 ve Q21 (eksik cevap):** Doğru sayfa geldi, fakat sinüs/kosinüs (Q17) ile BART-large ve DPR (Q21) ayrıntılarını içeren parçalar gelmedi. Sayfa düzeyindeki metrikler bu eksiği göstermez.
+- **Q25 (`context_precision` = 0):** Arama doğru çalıştı. Judge her parçayı tek başına değerlendirdiği için sorunun yarısını cevaplayan iki parçayı da yetersiz saydı.
+
+Ayrıntılı raporlar: [`retrieval.md`](eval/results/retrieval.md), [`generation_core.md`](eval/results/generation_core.md).
+
+```powershell
+.\venv\Scripts\python.exe -m eval.run_eval                              # Deney 1-2: yerel, LLM çağrısı yok
+.\venv\Scripts\python.exe -m eval.run_ragas --scope core --dry-run      # Deney 3: yalnızca çağrı tahmini
+.\venv\Scripts\python.exe -m eval.run_ragas --scope core                # Deney 3: yaklaşık 90-100 Gemini çağrısı
+```
 
 ---
 
@@ -166,6 +195,8 @@ Kaynaklar:
 - Taranmış (salt görüntü içeren, OCR uygulanmamış) PDF dosyalarında metin katmanı bulunmadığından sistem çökmez ancak açık uyarı döndürerek indekslemeyi atlar.
 - Çok karmaşık çok-sütunlu PDF tablolarında düz metin çıkarımı satır sırasını bozabilir.
 - `USE_CONTEXTUAL_RETRIEVAL=true` ayarı büyük dokümanlarda her parça için LLM çağrısı gerektirdiğinden varsayılan olarak kapalıdır ve disk önbelleği ile korunur.
+- Cevap dili soruyla her zaman eşleşmiyor: Deney 3'teki 6 İngilizce sorudan ikisi (Q01, Q25) Türkçe cevaplandı. Ragas metrikleri bunu yakalamıyor.
+- Çok parçalı sorularda bağlamın yalnızca bir kısmı bulunursa sistem kısmi cevap yerine ret döndürebiliyor (Q28).
 
 ---
 
