@@ -74,7 +74,7 @@ class ContextualRunStats:
 
 
 def _make_cache_key(model_name: str, doc_hash: str, chunk_text: str) -> str:
-    raw = f"{model_name}::{doc_hash}::{chunk_text}".encode("utf-8")
+    raw = f"{model_name}::{doc_hash}::{chunk_text}".encode()
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -212,8 +212,7 @@ def enrich_chunks_with_context(
             chunk_text=chunk.text,
         )
 
-        def _generate() -> str:
-            assert client is not None
+        def _generate(client=client, prompt=prompt) -> str:
             resp = client.models.generate_content(
                 model=resolved_model,
                 contents=prompt,

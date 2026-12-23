@@ -9,10 +9,9 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import src.core.generator as generator
 from fastapi.testclient import TestClient
 from google.genai import errors
-
-import src.core.generator as generator
 from src.api import _UI_DIR, _default_llm, create_app
 from src.core.config import MissingAPIKeyError, Settings
 from src.core.embedder import EmbedStats, OllamaEmbedError

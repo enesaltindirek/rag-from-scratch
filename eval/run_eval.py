@@ -26,12 +26,11 @@ import json
 import os
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-
 from src.core import config as core_config
 from src.core.config import PROJECT_ROOT, Settings
 from src.core.embedder import OllamaEmbedder
@@ -353,7 +352,7 @@ def run_evaluation(
         raise RuntimeError("Yerel değerlendirme sırasında Gemini istemcisi oluşturuldu.")
 
     report: dict[str, Any] = {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset_version": dataset["version"],
         "answerable": sum(not q["is_trap"] for q in questions),
         "top_k": TOP_K,

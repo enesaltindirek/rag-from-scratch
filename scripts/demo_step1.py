@@ -19,7 +19,6 @@ if str(PROJECT_ROOT) not in sys.path:
 
 import pymupdf  # noqa: E402
 from docx import Document  # noqa: E402
-
 from src.core.chunker import chunk_documents  # noqa: E402
 from src.core.contextual import enrich_chunks_with_context, estimate_contextual_cost  # noqa: E402
 from src.core.ingest import ingest_directory, ingest_file  # noqa: E402

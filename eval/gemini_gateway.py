@@ -23,7 +23,6 @@ from typing import Any
 
 import httpx
 from google.genai import errors, types
-
 from src.core.config import build_thinking_config
 from src.core.generator import BaseLLMBackend, GenerationStats, RawLLMResponse
 

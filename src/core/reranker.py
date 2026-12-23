@@ -12,23 +12,23 @@ Bi-Encoder (`bge-m3`) vs Cross-Encoder (`jina-reranker-v2-base-multilingual`) Fa
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from dataclasses import dataclass, replace
 import hashlib
 import json
 import os
-from pathlib import Path
 import tempfile
 import time
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Any
 
 # Windows ortamında HuggingFace önbellek symlink uyarısını bastır
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
-from google.genai import types
-from huggingface_hub import hf_hub_download
 import numpy as np
 import onnxruntime as ort
+from google.genai import types
+from huggingface_hub import hf_hub_download
 from tokenizers import Tokenizer
 
 from src.core.config import (

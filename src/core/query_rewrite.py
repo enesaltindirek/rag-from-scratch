@@ -14,13 +14,13 @@ Güvenli Fallback Davranışı:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import os
-from pathlib import Path
 import tempfile
 import time
+from dataclasses import dataclass
+from pathlib import Path
 
 from google.genai import types
 
@@ -60,7 +60,7 @@ class QueryRewriteResult:
 
 
 def _make_cache_key(model_name: str, query: str) -> str:
-    raw = f"qrw::{model_name}::{query.strip()}".encode("utf-8")
+    raw = f"qrw::{model_name}::{query.strip()}".encode()
     return hashlib.sha256(raw).hexdigest()
 
 

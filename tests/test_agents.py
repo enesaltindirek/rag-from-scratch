@@ -6,11 +6,10 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from eval.gemini_gateway import CallContext, GatewayGeneratorBackend, GeminiGateway
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
-
-from eval.gemini_gateway import CallContext, GatewayGeneratorBackend, GeminiGateway
 from src.agents.graph import AgenticRAG
 from src.agents.langchain_example import ask, build_langchain_agent
 from src.core.chunker import Chunk

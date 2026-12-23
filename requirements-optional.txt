@@ -1,20 +1,19 @@
 # ============================================================================
 # Opsiyonel Bağımlılıklar (pgvector, Agentic RAG, Ragas Eval ve Geliştirme/CI)
-# İlgili adımlara gelindiğinde uyumlu sürümler doğrulanarak kurulacaktır.
+# API ve arayüz için gerekmez; testler ve CI için kurulur.
 # ============================================================================
 
 # PostgreSQL + pgvector adaptörü (Adım 2 — Docker pgvector profili ile; PyPI güncel: 3.3.10 / 0.5.1)
 psycopg[binary]>=3.3.10
 pgvector>=0.5.1
 
-# Değerlendirme çatısı (Adım 5'te canlı PyPI uyumluluğu doğrulanarak kurulacak)
-ragas>=0.2.0
+# Değerlendirme çatısı (doğrulanan sürümler: 0.4.4 / 5.2.0)
+ragas>=0.4.4
 datasets>=3.0.0
 
-# Agent katmanı (Adım 6'da canlı PyPI uyumluluğu doğrulanarak kurulacak)
-langchain>=0.3.0
-langchain-google-genai>=2.0.0
-langgraph>=0.2.0
+# LangChain agent örneği (`create_agent` 1.x ile geldi; doğrulanan sürümler: 1.7.1 / 4.6.1)
+langchain>=1.0.0
+langchain-google-genai>=4.0.0
 
 # Test ve Kod Kalitesi (Adım 7 & CI)
 pytest>=8.3.0

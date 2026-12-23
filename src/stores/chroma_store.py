@@ -12,8 +12,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import chromadb
-from chromadb.config import Settings as ChromaSettings
 import numpy as np
+from chromadb.config import Settings as ChromaSettings
 
 from src.core.chunker import Chunk
 from src.stores.base import BaseVectorStore, SearchHit, l2_normalize

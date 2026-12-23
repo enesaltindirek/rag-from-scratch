@@ -16,12 +16,12 @@ from __future__ import annotations
 import json
 import math
 import os
-from pathlib import Path
 import re
-from dataclasses import dataclass
 import tempfile
-from typing import Literal
 import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
 
 import numpy as np
 from rank_bm25 import BM25Okapi

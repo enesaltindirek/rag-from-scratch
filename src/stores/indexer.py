@@ -12,9 +12,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -200,7 +200,7 @@ class IndexManager:
             total_pages=ingest_res.total_pages,
             chunk_count=len(chunks),
             strategy=self.chunk_strategy,
-            indexed_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            indexed_at=datetime.now(UTC).isoformat(timespec="seconds"),
         )
         self._save_manifest()
 

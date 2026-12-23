@@ -2,9 +2,9 @@
 
 Sıfırdan, ölçülebilir ve modüler **Retrieval-Augmented Generation (RAG)** sistemi.
 
-Bu proje; hazır çatıların (LangChain / LlamaIndex) arkasına gizlenen RAG mekanizmalarını önce **saf Python** ile sıfırdan inşa etmek, ardından aynı çekirdeği **4 farklı vektör deposu**, **Hybrid Search (Dense + BM25 + RRF)**, **Ragas değerlendirme deneyleri**, **LangChain / LangGraph Agentic RAG** katmanı ve **FastAPI + saf HTML/CSS/JS** arayüzü ile üretim standartlarında sunmak amacıyla geliştirilmektedir.
+Bu proje; hazır çatıların (LangChain / LlamaIndex) arkasına gizlenen RAG mekanizmalarını önce **saf Python** ile sıfırdan inşa etmek, ardından aynı çekirdeği **4 farklı vektör deposu**, **Hybrid Search (Dense + BM25 + RRF)**, **Ragas değerlendirme deneyleri**, **LangChain / LangGraph Agentic RAG** katmanı ve **FastAPI + saf HTML/CSS/JS** arayüzü ile sunmak amacıyla geliştirildi.
 
-> **Durum:** 🚧 Adım 5 tamamlandı (çekirdek RAG, 4 vektör deposu, hybrid arama, re-ranking ve değerlendirme deneyleri). Sırada Adım 6 var: LangChain/LangGraph agent katmanı, FastAPI ve web arayüzü.
+> **Durum:** Çekirdek RAG, 4 vektör deposu, hybrid arama, re-ranking, değerlendirme deneyleri, LangGraph agent, FastAPI ve web arayüzü tamamlandı.
 
 ---
 
@@ -62,7 +62,7 @@ flowchart LR
 
 ```text
 rag-from-scratch/
-├── .github/workflows/       # Ruff lint + Pytest CI iş akışları (Adım 7)
+├── .github/workflows/       # Ruff lint + Pytest CI iş akışı
 ├── data/
 │   ├── docs/                # Telifsiz örnek teknik PDF'ler (arXiv makaleleri)
 │   ├── uploads/             # Kullanıcı yüklemeleri (.gitignore ile hariç tutulur)
@@ -91,31 +91,83 @@ rag-from-scratch/
 
 ## Hızlı Kurulum (Windows PowerShell)
 
-```powershell
-# 1. Proje dizinine geçin ve sanal ortamı etkinleştirin
-cd rag-from-scratch
-.\venv\Scripts\Activate.ps1
+Gerekenler: Python 3.12, çalışan bir [Ollama](https://ollama.com) ve cevap üretimi için bir Gemini API anahtarı. Arama, anahtar olmadan da çalışır.
 
-# 2. Ortam değişkenleri şablonunu kopyalayın
+```powershell
+# 1. Sanal ortam ve bağımlılıklar
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 2. Ayarlar: .env dosyasındaki GEMINI_API_KEY değerini doldurun
 Copy-Item .env.example .env
 
-# 3. Ollama servisinin çalıştığından ve bge-m3 modelinin indirildiğinden emin olun
+# 3. Embedding modeli
 ollama pull bge-m3
 
-# 4. Çekirdek bağımlılıkları kurun (Adım 1'de etkinleştirilecektir)
-pip install -r requirements.txt
+# 4. data/docs/ içindeki örnek makaleleri indeksleyin
+python -m src.cli build
 ```
 
-> **Opsiyonel `pgvector` servisi (Adım 2+):**
-> ```powershell
-> docker compose --profile pgvector up -d
-> ```
+`requirements-optional.txt` yalnızca pgvector, Ragas ölçümleri, LangChain örneği ve testler için gerekir. pgvector sunucusu: `docker compose --profile pgvector up -d`.
 
 ---
 
-## Ekran Görüntüsü & Demo *(Adım 6'da eklenecek)*
+## Kullanım
 
-> _FastAPI + Koyu Tema Web Arayüzü (canlı skor inceleyici, sürükle-bırak doküman yönetimi ve değerlendirme sekmesi) Adım 6 tamamlandığında bu bölümde yer alacaktır._
+### Web arayüzü ve API
+
+```powershell
+python -m uvicorn src.api:app --host 127.0.0.1 --port 8000
+```
+
+Arayüz `http://localhost:8000` adresinde açılır.
+
+![Web arayüzünde LangGraph agent cevabı: atıf rozetleri, token ve süre bilgisi, agent adımları](docs/ui-chat.png)
+
+_Görüntüdeki cevap `gemini-3.5-flash-lite` ile yapılan canlı bir denemeden kaydedildi ve arayüzde yeniden oynatıldı; arama gerçektir._
+
+| Uç nokta | İşlev |
+| :--- | :--- |
+| `POST /api/chat` | Soru sorar (`agentic: true` ile LangGraph agent); cevap, atıflar, parçalar ve token kullanımı döner |
+| `GET /api/documents` | İndeksteki dokümanları listeler |
+| `POST /api/documents/upload` | Dosya yükler; aynı adda farklı içerik varsa 409 döner |
+| `DELETE /api/documents/{doc_id}` | Dokümanı indeksten çıkarır; `data/docs/` dosyalarını silmez |
+| `GET /api/eval/latest` | Son ölçüm raporları |
+| `GET /api/health` | Ollama, model ve indeks durumu |
+
+API'de kimlik doğrulama yoktur; yalnızca yerel kullanım içindir. Gemini hatalarında istek kendiliğinden tekrarlanmaz, hata kullanıcıya gösterilir.
+
+### Komut satırı
+
+```powershell
+python -m src.cli search "RAG-Token nedir?"       # yalnızca arama, LLM çağrısı yok
+python -m src.cli ask "Transformer neden sqrt(d_k) ile ölçekler?"
+python -m src.cli add C:\belgeler\not.pdf
+python -m src.cli list
+```
+
+---
+
+## Agentic RAG (LangGraph)
+
+[`src/agents/graph.py`](src/agents/graph.py), aynı retriever ve generator'ı bir durum grafiğine bağlar:
+
+```mermaid
+flowchart LR
+    S(["Soru"]) --> R["retrieve"]
+    R -- "1. katman reddi" --> X["refuse"]
+    R --> G["grade: bağlam yetiyor mu?"]
+    G -- "eksik var: yeni sorgu" --> R
+    G -- "yeterli" --> A["generate"]
+    R -- "arama hakkı bitti" --> A
+```
+
+Soru başına en fazla 3 arama ve 3 LLM çağrısı yapılır. Canlı olarak iki soru denendi:
+- **Q28:** Normal RAG bu soruyu reddetmişti (Deney 3). Agent eksik kısmı yeniden aradı ve iki sayfaya (s.3 ve s.6) atıf vererek cevapladı.
+- **Q36 (tuzak):** Agent da reddetti.
+
+İki soru genel bir iyileşme kanıtı değildir; agent 42 soruluk setin tamamında ölçülmedi. Aynı retriever'ı araç olarak kullanan kısa bir LangChain örneği de var: [`langchain_example.py`](src/agents/langchain_example.py).
 
 ---
 
@@ -147,6 +199,8 @@ Bu veri setinde üç boyut arasında anlamlı bir fark yok.
 
 Cevaplanabilir 32 sorunun 8'i (her kategoriden 2) ve 10 tuzak sorunun tamamı çalıştırıldı. Üretici ve judge aynı modeldir (`gemini-3.5-flash-lite`), bu yüzden Ragas puanları iyimser olabilir. `answer_relevancy`, `strictness=1` ile hesaplandı. Koşu `gemini-3.5-flash` ile başladı ve ücretsiz katmanın kota hatası (429) üzerine model değiştirildi; aşağıdaki sonuçların tamamı `flash-lite` modeline aittir.
 
+> **Kota notu:** Ücretsiz katmandaki 429 hatasının terminal çıktısında `limit: 20, model: gemini-3.6-flash` yazıyordu; istek günlüğümüzde ise model `gemini-3.5-flash` olarak kayıtlı. (Kaynak: kendi terminal çıktımız, resmî kota belgesi değil.)
+
 | Ragas metriği | Ortalama | Soru |
 | :--- | :---: | :---: |
 | Faithfulness | 1.000 | 7 |
@@ -174,19 +228,15 @@ Ayrıntılı raporlar: [`retrieval.md`](eval/results/retrieval.md), [`generation
 
 ---
 
-## Örnek Kaynaklı Çıktı *(Hedef Format — Adım 4)*
+## Testler ve CI
 
-```text
-Soru: Transformer mimarisinde Scaled Dot-Product Attention neden 1/sqrt(d_k) ile ölçeklenir?
-
-Cevap:
-Büyük d_k değerlerinde nokta çarpım (dot product) büyüklük olarak çok genişler ve softmax
-fonksiyonunu gradyanların son derece küçüldüğü bölgelere iter; bu etkiyi dengelemek için
-çarpım sonucu 1/sqrt(d_k) ile ölçeklenir [attention_is_all_you_need_1706.03762.pdf, s.4].
-
-Kaynaklar:
-- attention_is_all_you_need_1706.03762.pdf (Sayfa 4, RRF Skoru: 0.0328)
+```powershell
+pip install -r requirements-optional.txt
+python -m ruff check .
+python -m pytest
 ```
+
+Testler sahte LLM ve embedder kullanır; ağ, API anahtarı, Ollama veya GPU gerekmez. [`ci.yml`](.github/workflows/ci.yml) aynı iki kontrolü her push ve pull request'te çalıştırır.
 
 ---
 
@@ -196,6 +246,8 @@ Kaynaklar:
 - Çok karmaşık çok-sütunlu PDF tablolarında düz metin çıkarımı satır sırasını bozabilir.
 - `USE_CONTEXTUAL_RETRIEVAL=true` ayarı büyük dokümanlarda her parça için LLM çağrısı gerektirdiğinden varsayılan olarak kapalıdır ve disk önbelleği ile korunur.
 - Cevap dili soruyla her zaman eşleşmiyor: Deney 3'teki 6 İngilizce sorudan ikisi (Q01, Q25) Türkçe cevaplandı. Ragas metrikleri bunu yakalamıyor.
+- Docker imajı henüz derlenip denenmedi.
+- `/docs` (Swagger) sayfası kendi betiklerini dış bir CDN'den yükler; web arayüzü dış kaynak kullanmaz.
 - Çok parçalı sorularda bağlamın yalnızca bir kısmı bulunursa sistem kısmi cevap yerine ret döndürebiliyor (Q28).
 
 ---
@@ -206,7 +258,8 @@ Kaynaklar:
 - Lewis et al. (2020) — *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks* ([arXiv:2005.11401](https://arxiv.org/abs/2005.11401))
 - Anthropic Engineering (2024) — *Introducing Contextual Retrieval*
 - Cormack, Clarke & Buettcher (2009) — *Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods*
-- Ragas Documentation & LangGraph Agentic RAG Patterns
+- [Ragas](https://docs.ragas.io) ve [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) dokümantasyonu
+- DeepLearning.AI — *Retrieval Augmented Generation (RAG)* kursu
 
 ---
 

@@ -5,11 +5,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from google.genai import errors
-
 from eval.gemini_gateway import CallContext, DailyQuotaError, GeminiGateway, OfflineCacheMiss
 from eval.run_eval import score_question
 from eval.run_ragas import classify_answerable, classify_trap, nominal_calls
+from google.genai import errors
 
 CTX = CallContext("Q01", "onnx:answer", ("a", "b"), 512)
 

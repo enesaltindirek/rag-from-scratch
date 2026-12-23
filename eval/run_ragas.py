@@ -29,7 +29,7 @@ import sys
 import warnings
 from collections import Counter
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +51,10 @@ with warnings.catch_warnings():
     )
     from ragas.run_config import RunConfig
 
+from src.core.config import Settings, has_valid_gemini_key
+from src.core.generator import _GROUNDED_SYSTEM_PROMPT, RAGGenerator, evaluate_retrieval_gate
+from src.core.retriever import RetrievedChunk
+
 from eval.gemini_gateway import (
     CallContext,
     DailyQuotaError,
@@ -71,9 +75,6 @@ from eval.run_eval import (
     load_dataset,
     score_question,
 )
-from src.core.config import Settings, has_valid_gemini_key
-from src.core.generator import _GROUNDED_SYSTEM_PROMPT, RAGGenerator, evaluate_retrieval_gate
-from src.core.retriever import RetrievedChunk
 
 METRICS: tuple[str, ...] = (
     "faithfulness",
@@ -559,7 +560,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[{index}/{len(tasks)}] {record['id']} {reranker}: {record['outcome']} {record['metrics']}")
 
         report = {
-            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "scope": args.scope,
             "profile": args.profile,
             "dataset_version": dataset["version"],
