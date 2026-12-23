@@ -3,15 +3,15 @@
 # İlgili adımlara gelindiğinde uyumlu sürümler doğrulanarak kurulacaktır.
 # ============================================================================
 
-# PostgreSQL + pgvector adaptörü (Adım 2 — Docker pgvector profili ile)
-psycopg[binary]>=3.2.0
-pgvector>=0.3.6
+# PostgreSQL + pgvector adaptörü (Adım 2 — Docker pgvector profili ile; PyPI güncel: 3.3.10 / 0.5.1)
+psycopg[binary]>=3.3.10
+pgvector>=0.5.1
 
-# Değerlendirme çatısı (Adım 5)
+# Değerlendirme çatısı (Adım 5'te canlı PyPI uyumluluğu doğrulanarak kurulacak)
 ragas>=0.2.0
 datasets>=3.0.0
 
-# Agent katmanı (Adım 6 — Çekirdek RAG hattından bağımsız sarmalayıcılar)
+# Agent katmanı (Adım 6'da canlı PyPI uyumluluğu doğrulanarak kurulacak)
 langchain>=0.3.0
 langchain-google-genai>=2.0.0
 langgraph>=0.2.0
