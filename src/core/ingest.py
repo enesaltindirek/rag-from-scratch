@@ -21,6 +21,21 @@ SUPPORTED_EXTENSIONS: frozenset[str] = frozenset({".pdf", ".txt", ".md", ".docx"
 DEFAULT_MAX_FILE_SIZE_MB: float = 25.0
 MIN_PDF_TEXT_CHARS: int = 25
 
+# PDF fontlarının tek karaktere birleştirdiği Latin harfler (ör. "\ufb01" -> "fi"). Ayrılmazsa BM25
+# "classi\ufb01cation" kelimesini "classi" + "cation" olarak böler. Tam NFKC bilinçli olarak kullanılmaz:
+# matematik sembollerini de dönüştürür (ör. "\u03f5" -> "\u03b5", "\u00b2" -> "2").
+_LIGATURE_MAP: dict[int, str] = str.maketrans(
+    {
+        "\ufb00": "ff",
+        "\ufb01": "fi",
+        "\ufb02": "fl",
+        "\ufb03": "ffi",
+        "\ufb04": "ffl",
+        "\ufb05": "st",
+        "\ufb06": "st",
+    }
+)
+
 # Windows ayrılmış cihaz adları (uzantılı veya uzantısız tehlikeli dosya adları)
 _WINDOWS_RESERVED_NAMES: frozenset[str] = frozenset(
     {
@@ -142,6 +157,7 @@ def compute_sha256(file_path: Path) -> str:
 def _normalize_page_text(text: str) -> str:
     """PDF/belge metinlerindeki bozuk satır sonlarını ve aşırı boşlukları temizler."""
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "")
+    text = text.translate(_LIGATURE_MAP)
     # Satır içi aşırı boşlukları daralt, ancak paragraf ayrımlarını (\n\n) koru
     lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n")]
     cleaned = "\n".join(lines)
@@ -198,6 +214,8 @@ def _extract_pdf(file_path: Path, source: str, doc_hash: str) -> tuple[list[Page
                 blk_text = str(blk[4] or "").replace("\r\n", "\n").replace("\r", "\n").strip()
                 if not blk_text:
                     continue
+                # Tire birleştirmeden önce ayır ki "\ufb01" ile başlayan/biten satırlar da eşleşsin
+                blk_text = blk_text.translate(_LIGATURE_MAP)
                 # Satır sonu tirelemelerini birleştir (ör. "atten-\ntion" -> "attention")
                 blk_text = re.sub(r"([A-Za-z])-\n([a-z])", r"\1\2", blk_text)
                 # Aynı paragraf bloğu içindeki görsel satır sonlarını tek boşluğa çevir
