@@ -43,10 +43,18 @@ class Settings:
     embedding_model: str = "bge-m3"
     ollama_base_url: str = "http://localhost:11434"
 
-    llm_provider: str = "gemini"
+    llm_provider: str = "gemini"  # gemini | openai_compat
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash"
     gemini_thinking: str = "off"  # off | low | default
+
+    openai_compat_base_url: str = "http://localhost:11434/v1"
+    openai_compat_api_key: str = "local"
+    openai_compat_model: str = "qwen2.5:7b"
+
+    refusal_min_rerank_score: float = 0.15
+    refusal_min_dense_score: float = 0.40
+    refusal_min_bm25_score: float = 3.0
 
     vector_store: str = "numpy"  # numpy | chroma | faiss | pgvector
     index_dir: Path = PROJECT_ROOT / "data" / "index"
@@ -68,6 +76,10 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
+        # Süreç çalışırken .env kaydedildiyse yer tutucu anahtarın güncellenebilmesi için yeniden yükle
+        if os.getenv("GEMINI_API_KEY", "").strip() in _PLACEHOLDER_KEYS:
+            load_dotenv(PROJECT_ROOT / ".env", override=True, encoding="utf-8-sig")
+
         raw_ctx = os.getenv("USE_CONTEXTUAL_RETRIEVAL", "false").strip().lower()
         use_ctx = raw_ctx in {"1", "true", "yes", "on"}
 
@@ -80,14 +92,26 @@ class Settings:
         index_path = Path(index_rel) if Path(index_rel).is_absolute() else PROJECT_ROOT / index_rel
         cache_path = Path(cache_rel) if Path(cache_rel).is_absolute() else PROJECT_ROOT / cache_rel
 
+        resolved_gemini_key = (
+            os.getenv("GEMINI_API_KEY", "").strip() or os.getenv("GOOGLE_API_KEY", "").strip()
+        )
+
         return cls(
             embedding_provider=os.getenv("EMBEDDING_PROVIDER", "ollama").strip().lower(),
             embedding_model=os.getenv("EMBEDDING_MODEL", "bge-m3").strip(),
             ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip().rstrip("/"),
             llm_provider=os.getenv("LLM_PROVIDER", "gemini").strip().lower(),
-            gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
+            gemini_api_key=resolved_gemini_key,
             gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash").strip(),
             gemini_thinking=os.getenv("GEMINI_THINKING", "off").strip().lower(),
+            openai_compat_base_url=os.getenv(
+                "OPENAI_COMPAT_BASE_URL", "http://localhost:11434/v1"
+            ).strip().rstrip("/"),
+            openai_compat_api_key=os.getenv("OPENAI_COMPAT_API_KEY", "local").strip(),
+            openai_compat_model=os.getenv("OPENAI_COMPAT_MODEL", "qwen2.5:7b").strip(),
+            refusal_min_rerank_score=float(os.getenv("REFUSAL_MIN_RERANK_SCORE", "0.15")),
+            refusal_min_dense_score=float(os.getenv("REFUSAL_MIN_DENSE_SCORE", "0.40")),
+            refusal_min_bm25_score=float(os.getenv("REFUSAL_MIN_BM25_SCORE", "3.0")),
             vector_store=os.getenv("VECTOR_STORE", "numpy").strip().lower(),
             index_dir=index_path,
             pgvector_dsn=os.getenv(
@@ -111,13 +135,15 @@ class Settings:
 
 def has_valid_gemini_key(api_key: str | None = None) -> bool:
     """Tanımlı ve yer tutucu olmayan bir Gemini API anahtarı olup olmadığını kontrol eder."""
-    key = (api_key if api_key is not None else os.getenv("GEMINI_API_KEY", "")).strip()
+    if api_key is not None:
+        return api_key.strip() not in _PLACEHOLDER_KEYS
+    key = Settings.from_env().gemini_api_key
     return key not in _PLACEHOLDER_KEYS
 
 
 def get_gemini_client(api_key: str | None = None) -> genai.Client:
     """Singleton `genai.Client` döndürür; anahtar eksikse anlaşılır hata fırlatır."""
-    resolved_key = (api_key if api_key is not None else os.getenv("GEMINI_API_KEY", "")).strip()
+    resolved_key = (api_key.strip() if api_key is not None else Settings.from_env().gemini_api_key)
     if not has_valid_gemini_key(resolved_key):
         raise MissingAPIKeyError(
             "Geçerli bir GEMINI_API_KEY bulunamadı (.env içinde hâlâ boş veya 'your_api_key_here'). "
