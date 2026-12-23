@@ -1,5 +1,6 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "evidence_groups_note": "Her iç liste bir kanıt grubudur: grup içinden herhangi bir sayfa yeter, tüm gruplar gereklidir. Recall@K bu gruplar üzerinden hesaplanır.",
   "description": "rag-from-scratch 42 soruluk doğrulanmış altın değerlendirme veri seti (32 cevaplanabilir + 10 tuzak: 4 kalibrasyon, 6 held-out).",
   "documents": [
     "attention_is_all_you_need_1706.03762.pdf",
@@ -19,7 +20,8 @@
       "ground_truth": "The Transformer was trained using the Adam optimizer with beta_1 = 0.9, beta_2 = 0.98, epsilon = 10^-9, and warmup_steps = 4000.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 7,
-      "expected_pages": [7]
+      "expected_pages": [7],
+      "evidence_groups": [[7]]
     },
     {
       "id": "Q02",
@@ -34,7 +36,8 @@
       "ground_truth": "The base Transformer employs h = 8 parallel attention heads with d_k = d_v = d_model / h = 64 (for d_model = 512).",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 5,
-      "expected_pages": [5, 9]
+      "expected_pages": [5, 9],
+      "evidence_groups": [[5, 9]]
     },
     {
       "id": "Q03",
@@ -49,7 +52,8 @@
       "ground_truth": "The position-wise feed-forward network consists of two linear transformations with a ReLU activation in between, input/output dimension d_model = 512, and inner-layer dimensionality d_ff = 2048.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 5,
-      "expected_pages": [5]
+      "expected_pages": [5],
+      "evidence_groups": [[5]]
     },
     {
       "id": "Q04",
@@ -64,7 +68,8 @@
       "ground_truth": "The Transformer (big) model achieved a state-of-the-art BLEU score of 28.4 on the WMT 2014 English-to-German translation task, outperforming previously reported models including ensembles by more than 2.0 BLEU.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 8,
-      "expected_pages": [1, 8]
+      "expected_pages": [1, 8],
+      "evidence_groups": [[1, 8]]
     },
     {
       "id": "Q05",
@@ -79,7 +84,8 @@
       "ground_truth": "On Section 23 of WSJ constituency parsing, the 4-layer Transformer achieved 91.3 F1 in the WSJ-only discriminative setting and 92.7 F1 in the semi-supervised setting.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 10,
-      "expected_pages": [10]
+      "expected_pages": [10],
+      "evidence_groups": [[10]]
     },
     {
       "id": "Q06",
@@ -94,7 +100,8 @@
       "ground_truth": "RAG uses BART-large, a pre-trained seq2seq transformer with 400M parameters, as its generator (parametric memory).",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 3,
-      "expected_pages": [3]
+      "expected_pages": [3],
+      "evidence_groups": [[3]]
     },
     {
       "id": "Q07",
@@ -109,7 +116,8 @@
       "ground_truth": "RAG uses the December 2018 Wikipedia dump, splitting each article into disjoint 100-word chunks for a total of 21 million documents indexed with FAISS HNSW.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 4,
-      "expected_pages": [4]
+      "expected_pages": [4],
+      "evidence_groups": [[4]]
     },
     {
       "id": "Q08",
@@ -124,7 +132,8 @@
       "ground_truth": "In Table 1, RAG-Token achieves 44.1 on Natural Questions (NQ) and 50.0 on CuratedTrec (CT), while RAG-Sequence achieves 44.5 on NQ and 52.2 on CT.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 6,
-      "expected_pages": [6]
+      "expected_pages": [6],
+      "evidence_groups": [[6]]
     },
     {
       "id": "Q09",
@@ -139,7 +148,8 @@
       "ground_truth": "On Jeopardy Question Generation (Table 5), the ratio of distinct to total tri-grams is 32.4% for BART, 46.8% for RAG-Token, and 53.8% for RAG-Sequence.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 8,
-      "expected_pages": [8]
+      "expected_pages": [8],
+      "evidence_groups": [[8]]
     },
     {
       "id": "Q10",
@@ -154,7 +164,8 @@
       "ground_truth": "They chose the sinusoidal version because it may allow the model to extrapolate to sequence lengths longer than those encountered during training. The sinusoidal function itself was picked because the authors hypothesized it would make it easy to learn to attend by relative positions, since for any fixed offset k, PE(pos+k) can be represented as a linear function of PE(pos).",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 6,
-      "expected_pages": [6]
+      "expected_pages": [6],
+      "evidence_groups": [[6]]
     },
     {
       "id": "Q11",
@@ -169,7 +180,8 @@
       "ground_truth": "Shorter paths between positions make it easier to learn long-range dependencies. Self-attention connects all positions with O(1) maximum path length and O(1) sequential operations, whereas recurrent layers require O(n) and convolutional layers require O(n/k) or O(log_k(n)).",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 6,
-      "expected_pages": [6, 7]
+      "expected_pages": [6, 7],
+      "evidence_groups": [[6], [7]]
     },
     {
       "id": "Q12",
@@ -184,7 +196,8 @@
       "ground_truth": "To prevent leftward information flow, the decoder masks out illegal connections to subsequent positions by setting them to negative infinity in the softmax input of scaled dot-product attention, combined with offsetting output embeddings by one position.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 5,
-      "expected_pages": [3, 5]
+      "expected_pages": [3, 5],
+      "evidence_groups": [[3], [5]]
     },
     {
       "id": "Q13",
@@ -199,7 +212,8 @@
       "ground_truth": "Updating the document encoder BERT_d during training is computationally costly because it requires periodically rebuilding the entire MIPS document index (as REALM does), and the authors found it unnecessary for strong performance, fine-tuning only the query encoder BERT_q and BART generator.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 4,
-      "expected_pages": [4]
+      "expected_pages": [4],
+      "evidence_groups": [[4]]
     },
     {
       "id": "Q14",
@@ -214,7 +228,8 @@
       "ground_truth": "Through index hot-swapping: they built a December 2016 Wikipedia index alongside the December 2018 index and queried 82 world leaders who changed between those dates. RAG scored 70% on 2016 leaders with the 2016 index and 68% on 2018 leaders with the 2018 index, versus only 12% (2018 index, 2016 leaders) and 4% (2016 index, 2018 leaders) when indices were mismatched.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 8,
-      "expected_pages": [7, 8]
+      "expected_pages": [7, 8],
+      "evidence_groups": [[7], [8]]
     },
     {
       "id": "Q15",
@@ -229,7 +244,8 @@
       "ground_truth": "Replacing RAG's dense retriever with fixed BM25 performed best on FEVER fact verification because FEVER claims are heavily entity-centric and well-suited to word-overlap retrieval, whereas differentiable dense retrieval improved all other tasks, especially Open-Domain QA.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 7,
-      "expected_pages": [7, 8]
+      "expected_pages": [7, 8],
+      "evidence_groups": [[7]]
     },
     {
       "id": "Q16",
@@ -244,7 +260,8 @@
       "ground_truth": "Because the external memory consists of raw text rather than distributed embeddings, it is (i) human-readable, lending interpretability to the model, and (ii) human-writable, enabling dynamic updates to the model's knowledge by editing the document index.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 9,
-      "expected_pages": [9]
+      "expected_pages": [9],
+      "evidence_groups": [[9]]
     },
     {
       "id": "Q17",
@@ -259,7 +276,8 @@
       "ground_truth": "Kodlayıcı ve çözücü yığınlarının en altındaki giriş gömmelerine (input embeddings), gömmelerle aynı d_model boyutuna sahip farklı frekanslardaki sinüs ve kosinüs fonksiyonlarından üretilen konumsal kodlamalar (positional encodings) toplanarak eklenir.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 6,
-      "expected_pages": [6]
+      "expected_pages": [6],
+      "evidence_groups": [[6]]
     },
     {
       "id": "Q18",
@@ -274,7 +292,8 @@
       "ground_truth": "Hem kodlayıcı (encoder) hem çözücü (decoder) N = 6 özdeş katmandan oluşur; çözücü her katmanda kodlayıcı yığınının çıktısı üzerinde çok başlı dikkat (multi-head attention) uygulayan üçüncü bir alt katman ekler.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 3,
-      "expected_pages": [3]
+      "expected_pages": [3],
+      "evidence_groups": [[3]]
     },
     {
       "id": "Q19",
@@ -289,7 +308,8 @@
       "ground_truth": "Anahtar boyutu d_k büyüdüğünde nokta çarpımlar büyüklük olarak çok genişler ve softmax fonksiyonunu gradyanların son derece küçüldüğü bölgelere iter; bunu dengelemek için çarpımlar 1/sqrt(d_k) ile ölçeklenir.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 4,
-      "expected_pages": [4]
+      "expected_pages": [4],
+      "evidence_groups": [[4]]
     },
     {
       "id": "Q20",
@@ -304,7 +324,8 @@
       "ground_truth": "Çok başlı dikkat, modelin farklı konumlarda farklı temsil alt uzaylarındaki bilgilere aynı anda ortaklaşa odaklanmasını sağlar; tek başlı dikkatte ağırlıklı ortalama alma işlemi bu yeteneği kısıtlar.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 5,
-      "expected_pages": [5]
+      "expected_pages": [5],
+      "evidence_groups": [[5]]
     },
     {
       "id": "Q21",
@@ -319,7 +340,8 @@
       "ground_truth": "Parametrik bellek önceden eğitilmiş bir seq2seq dönüştürücü olan BART-large üreticisidir; parametrik olmayan bellek ise önceden eğitilmiş sinirsel erişimci (DPR) ile erişilen Vikipedi yoğun vektör indeksidir.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 2,
-      "expected_pages": [2, 3]
+      "expected_pages": [2, 3],
+      "evidence_groups": [[2, 3]]
     },
     {
       "id": "Q22",
@@ -334,7 +356,8 @@
       "ground_truth": "Hızlı çözümleme (Fast Decoding), ilgili z_i dokümanı üzerinden yapılan ışın aramasında (beam search) üretilmeyen aday y dizileri için p_theta(y | x, z_i) olasılığını yaklaşık 0 kabul ederek ek ileri geçiş ihtiyacını ortadan kaldırır.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 4,
-      "expected_pages": [4]
+      "expected_pages": [4],
+      "evidence_groups": [[4]]
     },
     {
       "id": "Q23",
@@ -349,7 +372,8 @@
       "ground_truth": "452 üretim çifti üzerindeki insan değerlendirmesinde katılımcılar vakaların %42.7'sinde RAG üretimlerini daha gerçekçi (factual) bulurken yalnızca %7.1'inde BART'ı daha gerçekçi bulmuştur.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 6,
-      "expected_pages": [6, 8]
+      "expected_pages": [6, 8],
+      "evidence_groups": [[6, 8]]
     },
     {
       "id": "Q24",
@@ -364,7 +388,8 @@
       "ground_truth": "FEVER üzerinde 3 sınıflı (supports/refutes/not enough info) ve 2 sınıflı (supports/refutes) sınıflandırma varyantları incelenmiş; diğer yaklaşımların aksine getirilen kanıt dokümanları üzerinde doğrudan erişim gözetimi (retrieval supervision) kullanılmamıştır.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 5,
-      "expected_pages": [5]
+      "expected_pages": [5],
+      "evidence_groups": [[5]]
     },
     {
       "id": "Q25",
@@ -379,7 +404,8 @@
       "ground_truth": "During training, label smoothing of epsilon_ls = 0.1 is used, which hurts perplexity as the model learns to be more unsure, but improves accuracy and BLEU. In Scaled Dot-Product Attention, dividing dot products by sqrt(d_k) prevents large dot products (for large d_k) from pushing softmax into regions with extremely small gradients.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 8,
-      "expected_pages": [4, 8]
+      "expected_pages": [4, 8],
+      "evidence_groups": [[4], [8]]
     },
     {
       "id": "Q26",
@@ -394,7 +420,8 @@
       "ground_truth": "On 8 NVIDIA P100 GPUs, the base Transformer trained for 100,000 steps (12 hours, ~0.4s/step), while the big Transformer trained for 300,000 steps (3.5 days, ~1.0s/step). For WMT 2014 English-to-French, Transformer (big) used dropout rate P_drop = 0.1 instead of 0.3.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 7,
-      "expected_pages": [7, 8]
+      "expected_pages": [7, 8],
+      "evidence_groups": [[7], [8]]
     },
     {
       "id": "Q27",
@@ -409,7 +436,8 @@
       "ground_truth": "Giriş/çıkış gömme katmanları ile pre-softmax doğrusal dönüşümü aynı ağırlık matrisini paylaşır ve gömme katmanlarında bu ağırlıklar sqrt(d_model) ile çarpılır. Makine çevirisi çıkarımında ise beam size = 4 ve uzunluk cezası alpha = 0.6 kullanılmıştır.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 5,
-      "expected_pages": [5, 8]
+      "expected_pages": [5, 8],
+      "evidence_groups": [[5], [8]]
     },
     {
       "id": "Q28",
@@ -424,7 +452,8 @@
       "ground_truth": "RAG-Sequence conditions the entire generated sequence on a single retrieved latent document before marginalizing, whereas RAG-Token marginalizes per output token so each token can draw from a different document. Because Jeopardy questions often combine two separate facts about an entity from multiple documents, RAG-Token outperforms RAG-Sequence.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 3,
-      "expected_pages": [3, 6]
+      "expected_pages": [3, 6],
+      "evidence_groups": [[3], [6]]
     },
     {
       "id": "Q29",
@@ -439,7 +468,8 @@
       "ground_truth": "During training, RAG considers k in {5, 10} retrieved documents. At test time, retrieving more documents monotonically improves Open-domain QA Exact Match for RAG-Sequence, whereas performance for RAG-Token peaks at 10 retrieved documents.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 8,
-      "expected_pages": [4, 8]
+      "expected_pages": [4, 8],
+      "evidence_groups": [[8]]
     },
     {
       "id": "Q30",
@@ -454,7 +484,8 @@
       "ground_truth": "DPR erişimcisi en yüksek öncül olasılıklı k dokümanı bulmak için yaklaşık alt-doğrusal sürede çözülen Maximum Inner Product Search (MIPS) problemini çözer. Doğru cevap getirilen hiçbir dokümanda yer almadığında dahi RAG, Natural Questions üzerinde %11.8 doğruluk elde eder (çıkarımsal modeller %0 alır).",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 3,
-      "expected_pages": [3, 6]
+      "expected_pages": [3, 6],
+      "evidence_groups": [[3], [6]]
     },
     {
       "id": "Q31",
@@ -469,7 +500,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q32",
@@ -484,7 +516,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q33",
@@ -499,7 +532,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q34",
@@ -514,7 +548,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q35",
@@ -529,7 +564,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q36",
@@ -544,7 +580,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q37",
@@ -559,7 +596,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q38",
@@ -574,7 +612,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q39",
@@ -589,7 +628,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q40",
@@ -604,7 +644,8 @@
       "ground_truth": "Verilen dokümanlarda bu bilgi bulunmuyor.",
       "expected_source": null,
       "expected_page": null,
-      "expected_pages": []
+      "expected_pages": [],
+      "evidence_groups": []
     },
     {
       "id": "Q41",
@@ -619,7 +660,8 @@
       "ground_truth": "For open-domain QA, test results use 15 retrieved documents for RAG-Token and 50 retrieved documents for RAG-Sequence. RAG-Sequence uses the Thorough Decoding approach, since answers are generally short.",
       "expected_source": "rag_lewis_et_al_2005.11401.pdf",
       "expected_page": 17,
-      "expected_pages": [17]
+      "expected_pages": [17],
+      "evidence_groups": [[17]]
     },
     {
       "id": "Q42",
@@ -634,7 +676,8 @@
       "ground_truth": "Although the two are similar in theoretical complexity, dot-product attention is much faster and more space-efficient in practice because it can be implemented using highly optimized matrix multiplication code. Additive attention outperforms unscaled dot-product attention for larger values of d_k.",
       "expected_source": "attention_is_all_you_need_1706.03762.pdf",
       "expected_page": 4,
-      "expected_pages": [4]
+      "expected_pages": [4],
+      "evidence_groups": [[4]]
     }
   ]
 }
