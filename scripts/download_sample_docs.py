@@ -1,4 +1,7 @@
-"""Örnek arXiv makalelerini (1706.03762 ve 2005.11401) data/docs/ altına indirir.
+"""Örnek arXiv makalelerini (1706.03762v7 ve 2005.11401v4) data/docs/ altına indirir.
+
+PDF'ler depoda tutulmaz: arXiv lisansları üçüncü kişilere yeniden dağıtım izni vermiyor.
+Sürümler sabittir, çünkü `eval/` ölçümleri ve kanıt sayfaları bu dosyalara dayanır.
 
 Yalnızca Python standart kütüphanesini kullanır; ek paket kurulumu gerektirmez.
 """
@@ -12,12 +15,12 @@ from pathlib import Path
 PAPERS: list[tuple[str, str, str]] = [
     (
         "attention_is_all_you_need_1706.03762.pdf",
-        "https://arxiv.org/pdf/1706.03762.pdf",
+        "https://arxiv.org/pdf/1706.03762v7",
         "Vaswani et al. (2017) - Attention Is All You Need",
     ),
     (
         "rag_lewis_et_al_2005.11401.pdf",
-        "https://arxiv.org/pdf/2005.11401.pdf",
+        "https://arxiv.org/pdf/2005.11401v4",
         "Lewis et al. (2020) - Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
     ),
 ]

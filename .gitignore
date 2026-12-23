@@ -19,6 +19,9 @@ build/
 # Vektör indeksleri, veritabanları ve kullanıcı yüklemeleri
 data/index/
 data/uploads/
+
+# Örnek makaleler: yeniden dağıtım izni yok (scripts/download_sample_docs.py indirir)
+data/docs/*.pdf
 *.db
 *.sqlite
 *.sqlite3

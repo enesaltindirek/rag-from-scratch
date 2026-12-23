@@ -64,7 +64,7 @@ flowchart LR
 rag-from-scratch/
 ├── .github/workflows/       # Ruff lint + Pytest CI iş akışı
 ├── data/
-│   ├── docs/                # Telifsiz örnek teknik PDF'ler (arXiv makaleleri)
+│   ├── docs/                # Örnek arXiv makaleleri (betikle indirilir, depoda yoktur)
 │   ├── uploads/             # Kullanıcı yüklemeleri (.gitignore ile hariç tutulur)
 │   └── index/               # Yerel vektör/BM25 indeksleri (.gitignore ile hariç tutulur)
 ├── docs/                    # Ek mimari notlar ve ekran görüntüleri
@@ -105,9 +105,12 @@ Copy-Item .env.example .env
 # 3. Embedding modeli
 ollama pull bge-m3
 
-# 4. data/docs/ içindeki örnek makaleleri indeksleyin
+# 4. Örnek makaleleri arXiv'den data/docs/ altına indirip indeksleyin
+python scripts/download_sample_docs.py
 python -m src.cli build
 ```
+
+Makaleler depoya dahil değildir; arXiv lisansları yeniden dağıtım izni vermiyor.
 
 `requirements-optional.txt` yalnızca pgvector, Ragas ölçümleri, LangChain örneği ve testler için gerekir. pgvector sunucusu: `docker compose --profile pgvector up -d`.
 
