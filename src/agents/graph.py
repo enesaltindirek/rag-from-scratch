@@ -130,6 +130,7 @@ class AgenticRAG:
         *,
         reranker_provider: Literal["onnx", "none"] = "onnx",
         max_searches: int = 3,
+        thinking_mode: str | None = None,
     ) -> None:
         if reranker_provider not in ("onnx", "none"):
             # `gemini` re-ranker kendi istemcisini açar ve `llm_for` denetiminin dışına çıkar
@@ -140,6 +141,7 @@ class AgenticRAG:
         self._llm_for = llm_for
         self._reranker = reranker_provider
         self._max_searches = max_searches
+        self._thinking = thinking_mode
 
         builder = StateGraph(AgentState)
         builder.add_node("retrieve", self._retrieve)
@@ -228,7 +230,11 @@ class AgenticRAG:
     def _grade(self, state: AgentState) -> dict[str, Any]:
         purpose = f"grade:{state['llm_calls'] + 1}"
         raw = self._llm_for(purpose, state["chunks"]).generate(
-            _GRADE_SYSTEM_PROMPT, _grade_prompt(state), temperature=0.0, max_output_tokens=400
+            _GRADE_SYSTEM_PROMPT,
+            _grade_prompt(state),
+            thinking_mode=self._thinking,
+            temperature=0.0,
+            max_output_tokens=1024,  # düşünme açıkken düşünme token'ları da bu sınıra dahildir
         )
         grade = _parse_grade(raw.text)
         pending: list[str] = []
@@ -272,7 +278,9 @@ class AgenticRAG:
 
     def _generate(self, state: AgentState) -> dict[str, Any]:
         chunks = state["chunks"]
-        result = RAGGenerator(self._llm_for("answer", chunks)).generate_answer(state["query"], chunks)
+        result = RAGGenerator(self._llm_for("answer", chunks)).generate_answer(
+            state["query"], chunks, thinking_mode=self._thinking
+        )
         return {
             "answer": result.answer,
             "citations": result.citations,

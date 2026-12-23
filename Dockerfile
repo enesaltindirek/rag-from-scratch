@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
 COPY data/docs/ ./data/docs/
+COPY eval/results/ ./eval/results/
 COPY pyproject.toml README.md ./
 
 EXPOSE 8000
