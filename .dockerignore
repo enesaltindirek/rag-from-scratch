@@ -1,0 +1,15 @@
+# İmaja yalnızca kod girer; anahtar, indeks, yüklemeler ve makaleler girmez
+.env
+.env.*
+.git
+venv
+.venv
+.eval_cache
+.pytest_cache
+.ruff_cache
+**/__pycache__
+data/index
+data/uploads
+data/docs/*.pdf
+*.bundle
+PLAN.md
