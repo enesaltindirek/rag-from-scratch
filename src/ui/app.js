@@ -263,7 +263,7 @@ const SCORES = [
 ];
 
 function sourceRow(chunk, index, cited) {
-  const [mainLabel, mainKey, mainDigits] = SCORES.find(([, key]) => chunk[key] !== null) ?? SCORES[0];
+  const main = SCORES.find(([, key]) => chunk[key] !== null); // skoru yoksa komşu parçadır
   return el(
     "details",
     { class: "source" },
@@ -278,7 +278,7 @@ function sourceRow(chunk, index, cited) {
         chunk.section ? el("span", { class: "muted" }, ` ${chunk.section}`) : null,
         cited ? el("span", { class: "cited" }, " Atıf verilen sayfa") : null,
       ),
-      el("span", { class: "score" }, `${mainLabel} ${formatNumber(chunk[mainKey], mainDigits)}`),
+      el("span", { class: "score" }, main ? `${main[0]} ${formatNumber(chunk[main[1]], main[2])}` : "Ek parça"),
     ),
     el(
       "div",
@@ -298,6 +298,7 @@ function sourceRow(chunk, index, cited) {
 const STOP_REASONS = {
   sufficient: "bağlam yeterli bulundu",
   max_searches: "arama sınırına ulaşıldı",
+  max_grades: "kontrol sınırına ulaşıldı",
   no_new_chunks: "yeni arama yeni parça getirmedi",
   no_new_queries: "denenecek yeni sorgu kalmadı",
   grade_unparsable: "yeterlilik kararı okunamadı",
@@ -307,7 +308,7 @@ function stepText(step) {
   switch (step.node) {
     case "retrieve":
       return step.gate_passed
-        ? `Arama: "${step.query}". ${step.new_chunk_ids.length} yeni parça.`
+        ? `Arama: "${step.query}". ${step.new_chunk_ids.length} yeni parça.${step.neighbor_chunk_ids?.length ? ` Çevresinden ${step.neighbor_chunk_ids.length} komşu parça eklendi.` : ""}`
         : `Arama: "${step.query}". Skor 1. katman eşiğinin altında kaldı.`;
     case "grade":
       if (step.sufficient === null) return "Yeterlilik kontrolü: karar okunamadı.";
@@ -422,7 +423,7 @@ const question = $("#question");
 function updateEngineHint() {
   $("#engine-hint").textContent =
     composer.elements.engine.value === "agent"
-      ? "Eksik bağlamı yeniden arar. Soru başına en fazla 3 LLM çağrısı."
+      ? "Eksik kısımları ayrı ayrı arar. Soru başına en fazla 3 LLM çağrısı."
       : "Bir kez arar. Soru başına en fazla 1 LLM çağrısı.";
 }
 composer.addEventListener("change", updateEngineHint);

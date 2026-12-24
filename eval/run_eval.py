@@ -185,7 +185,7 @@ def evaluate_retrieval(
 def _index_fingerprint(chunk_size: int, overlap: int, embedding_model: str) -> str:
     """Dosya hash'i değişmese de okuma/parçalama kodu değişince indeksin yeniden kurulmasını sağlar."""
     digest = hashlib.sha256(f"{chunk_size}|{overlap}|structural|{embedding_model}".encode())
-    files = [PROJECT_ROOT / "src" / "core" / name for name in ("ingest.py", "chunker.py")]
+    files = [PROJECT_ROOT / "src" / "core" / name for name in ("ingest.py", "tables.py", "chunker.py")]
     files += sorted(p for p in DOCS_DIR.iterdir() if p.is_file() and p.name != ".gitkeep")
     for path in files:
         digest.update(path.name.encode("utf-8"))

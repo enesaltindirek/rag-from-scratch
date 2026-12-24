@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from src.core.chunker import Chunk, ChunkStrategy, chunk_documents
@@ -24,6 +26,7 @@ from src.core.ingest import IngestResult, PageDocument, ingest_directory, ingest
 from src.core.query_rewrite import QueryRewriteResult, rewrite_query
 from src.core.reranker import BaseReranker, RerankStats, create_reranker
 from src.core.retriever import BM25Index, HybridRetriever, RetrievedChunk, SearchMode
+from src.core.tables import tables_in
 from src.stores import (
     AddDocumentResult,
     BaseVectorStore,
@@ -32,6 +35,10 @@ from src.stores import (
     RemoveDocumentResult,
     create_vector_store,
 )
+
+# Bulunan tabloların kalan satırlarından bir soruya en fazla bu kadarı eklenir; önce dolan sınır geçerlidir
+MAX_TABLE_CHUNKS = 12
+MAX_TABLE_CHARS = 6000
 
 
 class RAGPipeline:
@@ -198,6 +205,92 @@ class RAGPipeline:
 
     # --- 3. Arama & Kaynaklı Cevap ---
 
+    def _by_position(self) -> dict[tuple[str, int], Chunk]:
+        return {(c.doc_hash, c.chunk_index): c for c in self.vector_store.get_all_chunks()}
+
+    @staticmethod
+    def _table_parts(
+        chunk: Chunk, table: str, by_position: dict[tuple[str, int], Chunk]
+    ) -> dict[int, Chunk]:
+        """Tablonun, verilen parçanın önünde ve arkasında kesintisiz süren parçaları (kendisi hariç)."""
+        parts: dict[int, Chunk] = {}
+        for step in (-1, 1):
+            index = chunk.chunk_index + step
+            while (other := by_position.get((chunk.doc_hash, index))) and table in tables_in(other.text):
+                parts[index] = other
+                index += step
+        return parts
+
+    def _rest_of_tables(self, chunk: Chunk, by_position: dict[tuple[str, int], Chunk]) -> list[Chunk]:
+        """Parçadaki tabloların kalan parçaları; bulunan satıra en yakın olan önce gelir."""
+        rest: dict[int, Chunk] = {}
+        for table in sorted(tables_in(chunk.text)):
+            rest |= self._table_parts(chunk, table, by_position)
+        return [rest[i] for i in sorted(rest, key=lambda i: (abs(i - chunk.chunk_index), i))]
+
+    def neighbors(self, chunks: Sequence[Chunk]) -> list[Chunk]:
+        """Her parçanın belgedeki önceki ve sonraki parçasını, sonra tablosunun kalanını döndürür."""
+        by_position = self._by_position()
+        positions = [(c.doc_hash, c.chunk_index + step) for c in chunks for step in (-1, 1)]
+        adjacent = [by_position[p] for p in positions if p in by_position]
+        return adjacent + [r for c in chunks for r in self._rest_of_tables(c, by_position)]
+
+    def complete_tables(self, hits: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        """Bir satırı bulunan tablonun kalan parçalarını, skorsuz olarak o sonucun ardına ekler.
+
+        Arama sonuçları ve sıraları değişmez; ret kapısı yalnızca aramanın verdiği skorlara bakar.
+        """
+        by_position = self._by_position() if any(tables_in(h.chunk.text) for h in hits) else {}
+        seen = {h.chunk.chunk_id for h in hits}
+        room, chars = MAX_TABLE_CHUNKS, MAX_TABLE_CHARS
+        completed: list[RetrievedChunk] = []
+        for hit in hits:
+            added: list[Chunk] = []
+            for chunk in self._rest_of_tables(hit.chunk, by_position):
+                if chunk.chunk_id in seen:
+                    continue
+                if not room or len(chunk.text) > chars:
+                    break
+                seen.add(chunk.chunk_id)
+                added.append(chunk)
+                room -= 1
+                chars -= len(chunk.text)
+            completed.append(hit)
+            completed += [
+                RetrievedChunk(chunk=c, rank=0, score=0.0, mode=hit.mode)
+                for c in sorted(added, key=lambda c: c.chunk_index)
+            ]
+        return self.mark_cut_tables(completed)
+
+    def mark_cut_tables(self, hits: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        """Aramanın bulduğu ama tamamı verilmeyen tablolara, modelin göreceği bir uyarı ekler.
+
+        Sonradan eklenen parçaların (`rank=0`) ucunda görünen başka tablolar için uyarı verilmez.
+        """
+        if not any(tables_in(h.chunk.text) for h in hits):
+            return hits
+        by_position = self._by_position()
+        given = {(h.chunk.doc_hash, h.chunk.chunk_index) for h in hits}
+        checked: set[tuple[str, str, int]] = set()
+        marked: list[RetrievedChunk] = []
+        for hit in hits:
+            notes = []
+            for table in sorted(tables_in(hit.chunk.text)) if hit.rank else ():
+                parts = {*self._table_parts(hit.chunk, table, by_position), hit.chunk.chunk_index}
+                key = (hit.chunk.doc_hash, table, min(parts))
+                if key in checked:
+                    continue
+                checked.add(key)
+                present = sum((hit.chunk.doc_hash, i) in given for i in parts)
+                if present < len(parts):
+                    notes.append(
+                        f"UYARI: {table.capitalize()} bu bağlamda EKSİK; {len(parts)} parçasından {present} tanesi "
+                        "verildi. Bütün satırları gerektiren bir sonucu (en yüksek, en düşük, toplam, sıralama) "
+                        "kesin yazma; yalnızca görülen satırlara dayandığını belirt."
+                    )
+            marked.append(replace(hit, note=" ".join(notes)))
+        return marked
+
     def search(
         self,
         query: str,
@@ -269,7 +362,7 @@ class RAGPipeline:
         generator = self._get_generator(llm_provider)
         return generator.generate_answer(
             query,
-            retrieved,
+            self.complete_tables(retrieved),
             cite=cite,
             thinking_mode=thinking_mode,
         )

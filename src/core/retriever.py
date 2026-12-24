@@ -190,6 +190,11 @@ class RetrievedChunk:
     bm25_rank: int | None = None
     rrf_score: float | None = None
     rerank_score: float | None = None
+    note: str = ""  # modele parçayla birlikte iletilen uyarı (ör. eksik tablo)
+
+    @property
+    def prompt_text(self) -> str:
+        return f"{self.note}\n{self.chunk.text}" if self.note else self.chunk.text
 
 
 class _LuceneBM25(BM25Okapi):

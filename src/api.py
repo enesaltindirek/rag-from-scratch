@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from src.agents.graph import AgenticRAG, LLMFactory
+from src.core.chunker import Chunk
 from src.core.config import PROJECT_ROOT, MissingAPIKeyError, Settings, has_valid_gemini_key
 from src.core.embedder import OllamaEmbedError
 from src.core.generator import (
@@ -165,6 +166,18 @@ class _RequestSearch:
             return self._pipeline.search(
                 query, mode=self._request.mode, top_k=self._request.top_k, **kwargs
             )
+
+    def neighbors(self, chunks: Sequence[Chunk]) -> list[Chunk]:
+        with self._lock:
+            return self._pipeline.neighbors(chunks)
+
+    def complete_tables(self, hits: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        with self._lock:
+            return self._pipeline.complete_tables(hits)
+
+    def mark_cut_tables(self, hits: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        with self._lock:
+            return self._pipeline.mark_cut_tables(hits)
 
 
 class _RecordingLLM(BaseLLMBackend):
@@ -336,9 +349,9 @@ def create_app(
                 trace=state["trace"],
             )
         else:
-            # `RAGPipeline.answer` ile aynı iki adım; ayrı çağrılır ki LLM beklerken kilit tutulmasın
-            chunks = searcher.search(
-                body.question, reranker_provider=body.reranker, use_rewrite=False
+            # `RAGPipeline.answer` ile aynı adımlar; ayrı çağrılır ki LLM beklerken kilit tutulmasın
+            chunks = searcher.complete_tables(
+                searcher.search(body.question, reranker_provider=body.reranker, use_rewrite=False)
             )
             result = RAGGenerator(recorded("answer", chunks)).generate_answer(
                 body.question, chunks, thinking_mode=body.thinking

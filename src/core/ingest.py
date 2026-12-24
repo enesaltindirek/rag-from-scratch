@@ -17,6 +17,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from src.core.tables import PageTable, find_page_tables, table_block_numbers
+
 SUPPORTED_EXTENSIONS: frozenset[str] = frozenset({".pdf", ".txt", ".md", ".docx", ".csv"})
 DEFAULT_MAX_FILE_SIZE_MB: float = 25.0
 MIN_PDF_TEXT_CHARS: int = 25
@@ -202,14 +204,29 @@ def _extract_pdf(file_path: Path, source: str, doc_hash: str) -> tuple[list[Page
             return [], 0, [f"'{source}' hiçbir sayfa içermiyor (0 sayfa)."]
 
         empty_page_numbers: list[int] = []
+        last_table: PageTable | None = None
         for idx in range(total_pages):
             page_num = idx + 1
             raw_blocks = pdf_doc[idx].get_text("blocks") or []
+            try:
+                tables = find_page_tables(pdf_doc[idx], [b for b in raw_blocks if b[6] == 0], last_table)
+            except Exception as exc:  # Tablo okunamazsa doküman yine düz metniyle indekslenir
+                tables = []
+                warnings.append(f"'{source}' s.{page_num}: tablo okunamadı, düz metin kullanıldı ({exc}).")
+            last_table = tables[-1] if tables else None
+            words = pdf_doc[idx].get_text("words") if tables else []
+            table_blocks = {n: t for t in tables for n in table_block_numbers(t, words)}
+            written: list[PageTable] = []
             paragraph_blocks: list[str] = []
 
             for blk in raw_blocks:
                 # blk: (x0, y0, x1, y1, text, block_no, block_type); block_type == 0 metin bloğudur
                 if len(blk) >= 7 and blk[6] != 0:
+                    continue
+                if table := table_blocks.get(blk[5]):
+                    if not any(table is t for t in written):
+                        written.append(table)
+                        paragraph_blocks += [row.translate(_LIGATURE_MAP) for row in table.rows]
                     continue
                 blk_text = str(blk[4] or "").replace("\r\n", "\n").replace("\r", "\n").strip()
                 if not blk_text:

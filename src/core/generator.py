@@ -34,9 +34,16 @@ from src.core.config import (
     call_with_retry,
     get_gemini_client,
 )
+from src.core.language import detect_language
 from src.core.retriever import RetrievedChunk
 
 REFUSAL_MESSAGE: str = "Verilen dokümanlarda bu bilgi bulunmuyor."
+REFUSAL_MESSAGE_EN: str = "The provided documents do not contain this information."
+
+
+def refusal_message(query: str) -> str:
+    return REFUSAL_MESSAGE_EN if detect_language(query) == "en" else REFUSAL_MESSAGE
+
 
 # Metin içi [dosya_adı.pdf, s.4] veya [dosya_adı.pdf, p.4] kalıplarını yakalayan desen
 _CITATION_RE = re.compile(
@@ -44,14 +51,23 @@ _CITATION_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Tek köşeli parantezde birden çok sayfa: [dosya.pdf, s.4, 8], [dosya.pdf, s.7-8], [dosya.pdf, s.4 ve s.8]
+_PAGE = r"(?:(?:s|p|sayfa|page)\.?\s*)?\d+"
+_MULTI_CITATION_RE = re.compile(
+    rf"\[([^\[\],]+?),\s*((?:s|p|sayfa|page)\.?\s*\d+(?:\s*(?:,|;|&|-|–|ve|and)\s*{_PAGE})+)\]",
+    re.IGNORECASE,
+)
+
 _GROUNDED_SYSTEM_PROMPT = """Sen yalnızca verilen doküman parçalarına (<context>) dayanarak yanıt veren titiz bir teknik RAG asistanısın.
 
 KESİN KURALLAR:
-1. YALNIZCA BAĞLAMA DAYAN: Yalnızca <context> etiketleri arasındaki açık bilgileri kullan. Kendi ön eğitim bilgini kullanarak boşluk doldurma, çıkarım yapma veya metinde yazmayan sayı, tarih, bütçe ya da detay uydurma.
-2. DİL UYUMU: Kullanıcı soruyu hangi dilde sorduysa (Türkçe veya İngilizce) cevabı o dilde, teknik terimleri koruyarak net biçimde yaz.
-3. ZORUNLU METİN İÇİ ATIF: Kullandığın her bilginin veya cümlenin sonuna, ilgili parçanın başlığındaki TAM dosya adını ve sayfa numarasını tam olarak `[dosya_adı, s.X]` biçiminde ekle (örnek: `[attention_is_all_you_need_1706.03762.pdf, s.4]`). Asla <context> içinde verilmeyen bir dosya adı veya sayfa numarası yazma. Kaynak listesini cevabın altına ayrıca ekleme (sistem otomatik ekleyecektir).
-4. BİLMİYORUM (REFUSAL) KURALI: Eğer <context> içindeki parçalar sorulan spesifik bilginin cevabını açıkça içermiyorsa, özür veya ek açıklama yazmadan YALNIZCA tam olarak şu cümleyi döndür:
-Verilen dokümanlarda bu bilgi bulunmuyor."""
+1. YALNIZCA BAĞLAMA DAYAN: Yalnızca <context> etiketleri arasındaki açık bilgileri kullan. Kendi ön eğitim bilgini kullanarak boşluk doldurma veya metinde yazmayan sayı, tarih, bütçe ya da detay uydurma.
+2. DİL UYUMU: Cevabın TAMAMINI sorunun dilinde yaz (Türkçe veya İngilizce); kullanıcı mesajının sonunda dil belirtilmişse ona uy. Bu talimatların Türkçe olması cevap dilini etkilemez. Teknik terimleri koru.
+3. ZORUNLU METİN İÇİ ATIF: Kullandığın her bilginin veya cümlenin sonuna, ilgili parçanın başlığındaki TAM dosya adını ve sayfa numarasını tam olarak `[dosya_adı, s.X]` biçiminde ekle (örnek: `[attention_is_all_you_need_1706.03762.pdf, s.4]`). Asla <context> içinde verilmeyen bir dosya adı veya sayfa numarası yazma. Kaynak listesini cevabın altına ayrıca ekleme (sistem otomatik ekleyecektir). Her atıfta tek sayfa olsun: `[dosya, s.4] [dosya, s.5]`.
+4. KISMİ CEVAP: Soru birden çok bilgi istiyor ve parçalar bunların yalnızca bir kısmını içeriyorsa bulunan kısımları atıflarıyla cevapla, sonra `Dokümanlarda bulunamayan:` (İngilizce cevapta `Not found in the documents:`) ile başlayan tek bir satırda eksik kısımları yaz. Bir bilginin bulunmadığını yazmadan önce bütün parçalarda ara.
+5. HESAPLAMA: Soru fark, oran, sıralama veya en iyi / en yakın olanı istiyorsa ve gereken sayılar parçalarda varsa sonucu kendin çıkar, işlemi düz metinle göster (LaTeX kullanma). Sonucun metinde hazır yazmaması eksik bilgi sayılmaz.
+6. TABLOLAR: `Sütun: değer | Sütun: değer` biçimindeki her satır tek bir tablo satırıdır. Değeri yalnızca kendi sütun adıyla ve satır adıyla birlikte oku; `A / B: değer` her iki sütun için ortaktır.
+7. BİLMİYORUM (REFUSAL) KURALI: İstenen bilgilerin HİÇBİRİ <context> içindeki parçalarda açıkça yoksa, özür veya ek açıklama yazmadan YALNIZCA kullanıcı mesajının sonunda verilen ret cümlesini tam olarak döndür."""
 
 
 @dataclass(slots=True)
@@ -367,12 +383,22 @@ def build_augmented_prompt(query: str, retrieved: list[RetrievedChunk]) -> str:
         ch = item.chunk
         heading_note = f" | Bölüm: {ch.section_heading}" if ch.section_heading else ""
         blocks.append(
-            f"[Parça {idx}] Kaynak: {ch.source} | Sayfa: {ch.page}{heading_note}\n{ch.text}"
+            f"[Parça {idx}] Kaynak: {ch.source} | Sayfa: {ch.page}{heading_note}\n{item.prompt_text}"
         )
     context_str = "\n\n---\n\n".join(blocks)
+    language = detect_language(query)
+    if language == "en":
+        # Talimat dili cevap dilini çektiği için son talimat da İngilizce verilir
+        return (
+            f"<context>\n{context_str}\n</context>\n\n"
+            f"Question: {query.strip()}\n\n"
+            "Answer entirely in English, based only on the <context> above, with inline citations in the form "
+            f"`[file_name, s.X]` (if none of the information is there, write only `{REFUSAL_MESSAGE_EN}`):"
+        )
     return (
         f"<context>\n{context_str}\n</context>\n\n"
         f"Soru: {query.strip()}\n\n"
+        f"{'Cevabın tamamını Türkçe yaz. ' if language == 'tr' else 'Cevabı sorunun dilinde yaz. '}"
         "Yukarıdaki <context> parçalarına dayanarak ve `[dosya_adı, s.X]` biçiminde metin içi "
         "atıf vererek yanıtla (bilgi yoksa yalnızca `Verilen dokümanlarda bu bilgi bulunmuyor.` yaz):"
     )
@@ -387,9 +413,20 @@ def _is_llm_refusal(text: str) -> bool:
         "verilen dokumanlarda bu bilgi bulunmuyor",
         "dokümanlarda bu bilgi yer almıyor",
         "bağlamda bu bilgi bulunmuyor",
+        "the provided documents do not contain this information",
     )
     # Kısa bir yanıt doğrudan refusal cümlesini içeriyorsa refusal kabul et
     return any(phrase in norm for phrase in refusal_phrases) and len(norm) < 220
+
+
+def _split_multi_page(match: re.Match[str]) -> str:
+    """Çok sayfalı atıfı tek sayfalılara böler; yoksa sayfaların hiçbiri doğrulanmazdı."""
+    pages: list[int] = []
+    for start, end in re.findall(r"(\d+)(?:\s*[-–]\s*\D{0,6}(\d+))?", match.group(2)):
+        first, last = int(start), int(end or start)
+        # Ters veya aşırı geniş aralıkta yalnızca yazılan iki sayfa denetlenir
+        pages += range(first, last + 1) if first <= last <= first + 20 else [first, last]
+    return " ".join(f"[{match.group(1)}, s.{page}]" for page in dict.fromkeys(pages))
 
 
 def verify_and_extract_citations(
@@ -399,6 +436,7 @@ def verify_and_extract_citations(
     """Cevap içindeki `[dosya, s.X]` atıflarını gerçekten getirilen parçalarla doğrular.
 
     - `[dosya, p.4]` veya `[dosya, sayfa 4]` gibi varyasyonları standart `[dosya, s.4]` biçimine normalize eder.
+    - `[dosya, s.4, 8]` ve `[dosya, s.7-8]` gibi çok sayfalı atıfları tek sayfalılara böler.
     - Getirilen `retrieved` listesinde bulunmayan `(dosya, sayfa)` çiftlerini `unverified_citations` olarak
       ayırır ve metinden temizler; böylece uydurma sayfa atıfları asla kullanıcıya doğrulanmış gibi sunulmaz.
     """
@@ -443,7 +481,8 @@ def verify_and_extract_citations(
         unverified.append(match.group(0))
         return ""
 
-    cleaned_answer = _CITATION_RE.sub(_replace_match, answer_text)
+    single_page = _MULTI_CITATION_RE.sub(_split_multi_page, answer_text)
+    cleaned_answer = _CITATION_RE.sub(_replace_match, single_page)
     cleaned_answer = re.sub(r"[ \t]{2,}", " ", cleaned_answer).strip()
     return cleaned_answer, verified, unverified
 
@@ -478,6 +517,7 @@ class RAGGenerator:
         *,
         cite: bool = True,
         thinking_mode: str | None = None,
+        max_output_tokens: int = 2048,  # çok parçalı cevaplar 1024 sınırına sığmayabilir
     ) -> AnswerResult:
         settings = Settings.from_env()
         resolved_thinking = (thinking_mode or settings.gemini_thinking).strip().lower()
@@ -487,8 +527,8 @@ class RAGGenerator:
         if not passes_gate:
             return AnswerResult(
                 query=query,
-                answer=REFUSAL_MESSAGE,
-                formatted_answer=REFUSAL_MESSAGE,
+                answer=refusal_message(query),
+                formatted_answer=refusal_message(query),
                 refused=True,
                 refusal_reason=f"retrieval_gate:{gate_reason}",
                 citations=[],
@@ -513,13 +553,14 @@ class RAGGenerator:
             user_prompt,
             thinking_mode=resolved_thinking,
             temperature=0.0,
+            max_output_tokens=max_output_tokens,
         )
 
         if _is_llm_refusal(raw_resp.text):
             return AnswerResult(
                 query=query,
-                answer=REFUSAL_MESSAGE,
-                formatted_answer=REFUSAL_MESSAGE,
+                answer=refusal_message(query),
+                formatted_answer=refusal_message(query),
                 refused=True,
                 refusal_reason="insufficient_context_llm",
                 citations=[],

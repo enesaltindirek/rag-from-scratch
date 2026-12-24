@@ -68,7 +68,7 @@ rag-from-scratch/
 │   ├── uploads/             # Kullanıcı yüklemeleri (.gitignore ile hariç tutulur)
 │   └── index/               # Yerel vektör/BM25 indeksleri (.gitignore ile hariç tutulur)
 ├── docs/                    # Ek mimari notlar ve ekran görüntüleri
-├── eval/                    # 42 soruluk golden dataset ve Ragas / Hit@K değerlendirme betikleri
+├── eval/                    # 42 + 16 soruluk veri setleri ve Ragas / Hit@K değerlendirme betikleri
 ├── scripts/                 # Yardımcı kurulum ve veri indirme araçları
 ├── src/
 │   ├── core/                # Saf Python: ingest, chunker, contextual, embedder, retriever, reranker, generator
@@ -141,6 +141,17 @@ _Görüntüdeki cevap `gemini-3.5-flash-lite` ile yapılan canlı bir denemeden 
 
 API'de kimlik doğrulama yoktur; yalnızca yerel kullanım içindir. Gemini hatalarında istek kendiliğinden tekrarlanmaz, hata kullanıcıya gösterilir.
 
+### Docker
+
+Ollama bilgisayarda çalışır, uygulama konteynerde. `.env` ve örnek makaleler hazırken:
+
+```powershell
+docker compose --profile api run --rm api python -m src.cli build   # ilk indeksleme
+docker compose --profile api up -d                                  # http://localhost:8000
+```
+
+Re-ranker modeli ilk soruda indirilir ve bir Docker biriminde saklanır. İndeks, API çalışırken komut satırından değiştirilirse API yeniden başlatılmalıdır.
+
 ### Komut satırı
 
 ```powershell
@@ -166,7 +177,9 @@ flowchart LR
     R -- "arama hakkı bitti" --> A
 ```
 
-Soru başına en fazla 3 arama ve 3 LLM çağrısı yapılır. Canlı olarak iki soru denendi:
+Eksik her alt soru ayrı aranır; soru başına en fazla 6 arama ve 3 LLM çağrısı yapılır. Bulunan parçaların belgedeki komşuları da bağlama eklenir, böylece bölünmüş tabloların satırları kaybolmaz. Bilginin yalnızca bir kısmı bulunursa normal RAG gibi agent da bulduğunu cevaplar ve eksiği yazar.
+
+Bu özellikler eklenmeden önce canlı olarak iki soru denendi:
 - **Q28:** Normal RAG bu soruyu reddetmişti (Deney 3). Agent eksik kısmı yeniden aradı ve iki sayfaya (s.3 ve s.6) atıf vererek cevapladı.
 - **Q36 (tuzak):** Agent da reddetti.
 
@@ -181,24 +194,62 @@ Soru başına en fazla 3 arama ve 3 LLM çağrısı yapılır. Canlı olarak iki
 ### Deney 1: Parça Boyutu (Hybrid + ONNX re-ranker, 32 soru)
 | Parça boyutu | Parça sayısı | Hit@5 | MRR@5 | Recall@5 |
 | :--- | :---: | :---: | :---: | :---: |
-| `256` | 640 | 32/32 | 0.906 | 0.969 |
-| `512` *(varsayılan)* | 313 | 32/32 | 0.932 | 0.953 |
-| `1024` | 162 | 32/32 | 0.928 | 0.969 |
+| `256` | 673 | 32/32 | 0.927 | 0.953 |
+| `512` *(varsayılan)* | 323 | 32/32 | 0.901 | 0.969 |
+| `1024` | 164 | 32/32 | 0.881 | 0.969 |
 
 Bu veri setinde üç boyut arasında anlamlı bir fark yok.
 
 ### Deney 2: Arama Stratejisi (`512`, 32 soru)
 | Strateji | Hit@5 | MRR@5 | Recall@5 |
 | :--- | :---: | :---: | :---: |
-| Dense (`bge-m3`) | 30/32 | 0.792 | 0.891 |
-| BM25 | 24/32 | 0.652 | 0.719 |
-| Hybrid (`Dense + BM25 + RRF`) | 31/32 | 0.799 | 0.953 |
-| Hybrid + ONNX re-ranker | 32/32 | 0.932 | 0.953 |
+| Dense (`bge-m3`) | 30/32 | 0.815 | 0.891 |
+| BM25 | 24/32 | 0.661 | 0.703 |
+| Hybrid (`Dense + BM25 + RRF`) | 31/32 | 0.823 | 0.953 |
+| Hybrid + ONNX re-ranker | 32/32 | 0.901 | 0.969 |
 
-- BM25, İngilizce makalelere sorulan 8 Türkçe sorunun hiçbirinde doğru sayfayı bulamadı; bu açığı dense arama kapatıyor.
-- Re-ranker ilk doğru sayfayı yukarı taşıyor, ancak iki sayfa gerektiren sentez sorularında recall'u 0.92'den 0.75'e düşürüyor.
+- BM25, İngilizce makalelere sorulan 8 Türkçe sorunun yalnızca birinde doğru sayfayı buldu; bu açığı dense arama kapatıyor.
+- Re-ranker ilk doğru sayfayı yukarı taşıyor (MRR@5 0.823 → 0.901). İki sayfa gerektiren 6 sentez sorusunda recall'u değiştirmiyor (0.92). Sütunlu tablo çıkarımından önce bu sorularda 0.92'den 0.75'e düşürüyordu; fark iki sorudan geliyor (Q28 ve Q30).
+
+### Tablolar ve Çok Parçalı Sorular
+
+Düz metin çıkarımı tabloları `BART 15.1 19.7 38.2` gibi satırlara çevirir; hangi sayının hangi sütuna ait olduğu kaybolur. 12 yeni soruyla yapılan canlı bir denemede (ara sürüm, `gemini-3.5-flash-lite`) 6 cevap tam doğru, 3'ü eksik, 3'ü yanlıştı. Yanlışların ikisinde model başka bir sütunu okumuştu. Bunun üzerine:
+
+- [`tables.py`](src/core/tables.py) tabloyu PDF'teki kelime ve çizgi konumlarından okur ve sütun adını değerin yanına yazar: `Model: BART | Jeopardy B-1: 15.1 | Jeopardy QB-1: 19.7 | ...`
+- Aramada bir tablonun tek parçası bulunursa kalan satırları da modele verilir (bulunan satıra en yakın olanlar önce; en fazla 12 ek parça veya 6.000 karakter). Tablo yine de eksik kalırsa model bu konuda uyarılır. Arama sırası ve ret kapısı değişmez.
+
+Etkisi, gereken satır ve değerlerin modele giden metinde bulunup bulunmadığıyla ölçüldü ([`multipart_dataset.json`](eval/multipart_dataset.json), 16 soru):
+
+| Hybrid + ONNX, top 5 | Düz metin | Sütunlu, yalnızca arama | Sütunlu + tablo tamamlama |
+| :--- | :---: | :---: | :---: |
+| Geliştirme (6 soru): gelen değerler | 13/15 | 12/15 | 15/15 |
+| Saklı 1 (6 soru) | 16/19 | 16/19 | 16/19 |
+| Saklı 2 (4 soru, son sürüm için eklendi) | ölçülmedi | 7/8 | 8/8 |
+| Modele giden metin (karakter, geliştirme) | 1967 | 2044 | 2791 |
+
+- Saklı 1'deki kayıp tek sorudan geliyor (M12: Türkçe soru, eğitim donanımı ve süresi); gereken sayfa ilk 5'e girmiyor.
+- Bu ölçüm yalnızca doğru metnin modele ulaştığını gösterir. Ham sonuçlar: [`multipart.json`](eval/results/multipart.json).
+
+Aynı sorular normal RAG ile canlı olarak da soruldu (`gemini-3.5-flash-lite`, soru başına tek çalıştırma, cevaplar doğru cevaplarla elle karşılaştırıldı):
+
+| Canlı cevaplar | Doğru | Eksik | Yanlış |
+| :--- | :---: | :---: | :---: |
+| Önce (düz metin), M01-M12 | 6 | 3 | 3 |
+| Sonra (sütunlu + tablo tamamlama), M01-M12 | 10 | 1 | 1 |
+| Sonra, M13-M16 | 4 | 0 | 0 |
+
+- Düzeltmeler M01-M12'nin ilk cevapları görüldükten sonra yapıldı; M13-M16 sonradan eklendi. Örnek küçük olduğu için bu sayılar genel bir başarı oranı değildir.
+- **M03 (yanlış):** Model, FEVER tablosunda komşu gruptaki 93.3 değerini seçti; doğrusu 92.1. **M12 (eksik):** Gereken sayfa getirilmediği için adım süresi bulunamadı.
+- Bedeli: aynı 12 soruda ortalama girdi 1.619'dan 2.169 token'a çıktı.
+
+Bu koşuda 9 İngilizce sorunun 6'sı Türkçe cevaplandı. Cevap dili artık sorudan belirlenip modele açıkça iletiliyor. Bu değişiklikten sonra yalnızca 8 soru yeniden soruldu:
+- O 6 sorunun tamamı İngilizce cevaplandı; iki tuzak soru (Q36, Q37) reddedildi.
+- M05, M10, M14 ve M15 yine doğruydu. **M01 geriledi:** doğru farkın (0.64) yanında yanlış bir değer (41.6) ve fark (0.2) de yazdı, sayfa atıfları geçersiz olduğu için elendi.
+- **Q28** artık reddedilmiyor ama eksik: RAG-Token kısmı doğru, RAG-Sequence tanımını içeren parça getirilmediği için o kısım "bulunamadı" diye yazıldı.
 
 ### Deney 3: Üretim Kalitesi ve Reddetme
+
+> Bu koşu sütunlu tablo çıkarımından ve kısmi cevap kuralından önce yapıldı; yeni sürümle tekrarlanmadı.
 
 Cevaplanabilir 32 sorunun 8'i (her kategoriden 2) ve 10 tuzak sorunun tamamı çalıştırıldı. Üretici ve judge aynı modeldir (`gemini-3.5-flash-lite`), bu yüzden Ragas puanları iyimser olabilir. `answer_relevancy`, `strictness=1` ile hesaplandı. Koşu `gemini-3.5-flash` ile başladı ve ücretsiz katmanın kota hatası (429) üzerine model değiştirildi; aşağıdaki sonuçların tamamı `flash-lite` modeline aittir.
 
@@ -225,6 +276,7 @@ Ayrıntılı raporlar: [`retrieval.md`](eval/results/retrieval.md), [`generation
 
 ```powershell
 .\venv\Scripts\python.exe -m eval.run_eval                              # Deney 1-2: yerel, LLM çağrısı yok
+.\venv\Scripts\python.exe -m eval.run_multipart                         # Tablo soruları: yerel, LLM çağrısı yok
 .\venv\Scripts\python.exe -m eval.run_ragas --scope core --dry-run      # Deney 3: yalnızca çağrı tahmini
 .\venv\Scripts\python.exe -m eval.run_ragas --scope core                # Deney 3: yaklaşık 90-100 Gemini çağrısı
 ```
@@ -246,12 +298,14 @@ Testler sahte LLM ve embedder kullanır; ağ, API anahtarı, Ollama veya GPU ger
 ## Bilinen Sınırlar
 
 - Taranmış (salt görüntü içeren, OCR uygulanmamış) PDF dosyalarında metin katmanı bulunmadığından sistem çökmez ancak açık uyarı döndürerek indekslemeyi atlar.
-- Çok karmaşık çok-sütunlu PDF tablolarında düz metin çıkarımı satır sırasını bozabilir.
+- Sütunlu tablo çıkarımı, tablonun üstünde `Table 2:` / `Tablo 2.` biçiminde bir başlık ve çizgiler gerektirir. Diğer tablolar ve hücreleri uzun metinden oluşan makale tabloları (ör. RAG makalesi Tablo 3) düz metin kalır.
+- Atıf denetimi, belirtilen sayfanın getirildiğini doğrular; değerin o sayfada doğru okunduğunu doğrulamaz.
+- Parçalama kodu değişince mevcut indeks kendiliğinden yenilenmez; `python -m src.cli build --force` gerekir. Bu komut yalnızca `data/docs/` klasörünü indeksler; arayüzden yüklenen dosyalar yeniden yüklenmelidir.
 - `USE_CONTEXTUAL_RETRIEVAL=true` ayarı büyük dokümanlarda her parça için LLM çağrısı gerektirdiğinden varsayılan olarak kapalıdır ve disk önbelleği ile korunur.
-- Cevap dili soruyla her zaman eşleşmiyor: Deney 3'teki 6 İngilizce sorudan ikisi (Q01, Q25) Türkçe cevaplandı. Ragas metrikleri bunu yakalamıyor.
-- Docker imajı henüz derlenip denenmedi.
+- Cevap dili basit bir sözcük sayımıyla belirlenir ve yalnızca Türkçe ile İngilizceyi ayırır. Deney 3 bu düzeltmeden önce yapıldı; oradaki 6 İngilizce sorudan ikisi (Q01, Q25) Türkçe cevaplanmıştı.
+- Model aynı soruya farklı sürümlerde farklı cevap verebiliyor ve tabloda komşu grupları karıştırabiliyor (M01, M03). Önemli sayılar kaynak sayfadan kontrol edilmelidir.
 - `/docs` (Swagger) sayfası kendi betiklerini dış bir CDN'den yükler; web arayüzü dış kaynak kullanmaz.
-- Çok parçalı sorularda bağlamın yalnızca bir kısmı bulunursa sistem kısmi cevap yerine ret döndürebiliyor (Q28).
+- Kısmi cevap kuralı yalnızca birkaç canlı soruda denendi; model, getirilen parçalarda geçen bir bilgiyi bazen "bulunamadı" diye yazabiliyor.
 
 ---
 

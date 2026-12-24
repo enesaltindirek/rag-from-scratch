@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from src.core.ingest import PageDocument
+from src.core.tables import CELL_SEPARATOR, TABLE_CAPTION_RE
 
 ChunkStrategy = Literal["fixed", "structural"]
 
@@ -28,6 +29,8 @@ _HEADING_LINE_RE = re.compile(
 
 # Cümle sonu bölme deseni (kısaltmaları mümkün olduğunca koruyarak . ! ? sonrası boşluk)
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ0-9\"'(\[])")
+
+_NUMBER_RE = re.compile(r"^[~<>≈±%(]*\d[\d.,/]*[%*)]*$")
 
 
 @dataclass(slots=True)
@@ -198,14 +201,75 @@ def _split_by_words(text: str, chunk_size: int) -> list[str]:
     return pieces
 
 
-def _extract_semantic_units(page_text: str, chunk_size: int) -> list[tuple[str, str]]:
-    """Sayfa metnini (birim_metni, aktif_başlık) çiftlerine ayırır.
+def _clip_words(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit + 1].rsplit(" ", 1)[0] + "…"
+
+
+def _is_prose(paragraph: str) -> bool:
+    """Tablo satırı yerine düz metin gibi görünen paragrafı (uzun, az sayılı, küçük harfli) ayırt eder."""
+    words = paragraph.split()
+    numbers = sum(bool(_NUMBER_RE.match(w)) for w in words)
+    lowercase = sum(w[0].islower() for w in words)
+    return len(words) >= 20 and numbers / len(words) < 0.2 and lowercase / len(words) >= 0.5
+
+
+class _TableTracker:
+    """Metin sırasındaki tabloyu izler ve bölünen parçalara eklenecek etiketi üretir.
+
+    Etiket, tablo başlığının ilk cümlesi ile ilk sayısal değere kadarki sütun adlarıdır:
+    `[Table 7: Number of instances in the datasets used. | Task Train Development Test ...]`.
+    Tablo; düz metin paragrafı, bölüm başlığı veya yeni bir tablo başlığı gelince biter.
+    """
+
+    def __init__(self, limit: int) -> None:
+        self._limit = limit
+        self._caption = ""
+        self._columns: list[str] = []
+        self._columns_done = False
+        self._structured = False
+
+    def label_for(self, paragraph: str) -> str:
+        """Paragraf açık tablonun içindeyse etiketi, değilse boş metin döndürür."""
+        text = " ".join(paragraph.split())
+        if TABLE_CAPTION_RE.match(text):
+            first, *rest = _SENTENCE_SPLIT_RE.split(text)
+            # "Tablo 3. Ölçümler" başlığında ilk nokta numaraya aittir
+            if len(first.split()) <= 2 and rest:
+                first = f"{first} {rest[0]}"
+            self._caption = _clip_words(first, self._limit * 3 // 5)
+            self._columns, self._columns_done, self._structured = [], False, False
+            return ""
+        if not self._caption:
+            return ""
+        if CELL_SEPARATOR in text:  # Sütun adları zaten satırın içinde
+            self._structured = True
+            return f"[{self._caption}]"
+        if _is_prose(text) or _HEADING_LINE_RE.match(text):
+            self._caption = ""
+            return ""
+        if self._structured:  # Sütunlu tablonun ardından gelen kısa metin (ör. sayfa numarası) satır değildir
+            return ""
+        if not self._columns_done:
+            for word in text.split():
+                if _NUMBER_RE.match(word):
+                    self._columns_done = True
+                    # İlk sayıdan hemen önceki sözcük sütun değil, ilk satırın adıdır
+                    self._columns = self._columns[:-1]
+                    break
+                if not re.fullmatch(r"\[\d+\]", word):
+                    self._columns.append(word)
+        columns = _clip_words(" ".join(self._columns), self._limit - len(self._caption) - 6)
+        return f"[{self._caption} | {columns}]" if columns else f"[{self._caption}]"
+
+
+def _extract_semantic_units(page_text: str, chunk_size: int, tables: _TableTracker) -> list[tuple[str, str, str]]:
+    """Sayfa metnini (birim_metni, aktif_başlık, tablo_etiketi) üçlülerine ayırır.
 
     Başlık satırlarının tek başına 20 karakterlik yetim chunk olmasını önlemek için
     başlığı takip eden ilk anlamlı birimle birleştirir veya aktif başlık olarak izler.
     """
     raw_paragraphs = [p.strip() for p in re.split(r"\n\s*\n", page_text) if p.strip()]
-    units: list[tuple[str, str]] = []
+    units: list[tuple[str, str, str]] = []
     active_heading = ""
     pending_heading = ""
 
@@ -230,11 +294,14 @@ def _extract_semantic_units(page_text: str, chunk_size: int) -> list[tuple[str, 
         else:
             combined = para
 
-        for piece in _split_oversized_unit(combined, chunk_size):
-            units.append((piece, active_heading))
+        label = tables.label_for(para)
+        # Bölünen tablo satırlarının yanında etikete yer kalsın
+        room = chunk_size - len(label) - 2 if label else chunk_size
+        for piece in _split_oversized_unit(combined, room):
+            units.append((piece, active_heading, label))
 
     if pending_heading:
-        units.append((pending_heading, active_heading))
+        units.append((pending_heading, active_heading, ""))
 
     return units
 
@@ -265,18 +332,24 @@ def chunk_structural(
     chunks: list[Chunk] = []
     global_idx = 0
     carry_heading = ""
+    tables = _TableTracker(limit=chunk_size // 3)
+    table_source = ""
 
     for page_doc in pages:
         text = page_doc.text.strip()
         if not text:
             continue
 
-        units = _extract_semantic_units(text, chunk_size)
+        # Tablo sonraki sayfada sürebilir, ama başka bir dosyaya geçmez
+        if page_doc.source != table_source:
+            tables = _TableTracker(limit=chunk_size // 3)
+            table_source = page_doc.source
+        units = _extract_semantic_units(text, chunk_size, tables)
         current_parts: list[str] = []
         current_len = 0
         chunk_heading = carry_heading
 
-        for unit_text, unit_heading in units:
+        for unit_text, unit_heading, table_label in units:
             if unit_heading:
                 carry_heading = unit_heading
                 if not current_parts:
@@ -312,14 +385,22 @@ def chunk_structural(
                 global_idx += 1
 
                 # Yeni başlık geçişi değilse, bağlam sürekliliği için kelime güvenli overlap taşı
-                overlap_tail = "" if is_new_heading_block else _build_word_safe_overlap(assembled, chunk_overlap)
-                if overlap_tail and (len(overlap_tail) + 2 + len(unit_text) <= chunk_size):
-                    current_parts = [overlap_tail, unit_text]
-                    current_len = len(overlap_tail) + 2 + len(unit_text)
-                else:
-                    current_parts = [unit_text]
-                    current_len = len(unit_text)
+                # Sütunlu tablo satırı kendi başına tamdır; yarım satır taşımak değeri yanlış satıra bağlar
+                after_row = CELL_SEPARATOR in current_parts[-1]
+                overlap_tail = (
+                    "" if is_new_heading_block or after_row else _build_word_safe_overlap(assembled, chunk_overlap)
+                )
+                # Tablo ortasından başlayan parça başlığını ve sütun adlarını yanında taşır
+                current_parts = [table_label, unit_text] if table_label else [unit_text]
+                current_len = sum(map(len, current_parts)) + 2 * (len(current_parts) - 1)
+                if overlap_tail and current_len + 2 + len(overlap_tail) <= chunk_size:
+                    current_parts.insert(-1, overlap_tail)
+                    current_len += 2 + len(overlap_tail)
                 chunk_heading = carry_heading
+            elif table_label and not current_parts:
+                # Önceki sayfada başlayan tablonun devamı
+                current_parts = [table_label, unit_text]
+                current_len = len(table_label) + 2 + len(unit_text)
             else:
                 current_parts.append(unit_text)
                 current_len += sep_len + len(unit_text)

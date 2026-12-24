@@ -1,0 +1,498 @@
+{
+  "version": "1.1.0",
+  "description": "Çok parçalı ve tablo gerektiren 16 soru: 6 geliştirme (dev), 6 saklı (heldout) ve sütunlu tablo çıkarımından sonra eklenen 4 saklı (heldout2). Her evidence kaydındaki values aynı parçada birlikte bulunmalıdır; missing_part belgede bulunmayan kısımdır.",
+  "documents": [
+    "attention_is_all_you_need_1706.03762.pdf",
+    "rag_lewis_et_al_2005.11401.pdf"
+  ],
+  "questions": [
+    {
+      "id": "M01",
+      "split": "dev",
+      "language": "en",
+      "question": "Compare the GNMT + RL Ensemble with Transformer (big) on English-to-French: how many BLEU points higher is the Transformer, and roughly how many times lower is its training cost in FLOPs?",
+      "ground_truth": "GNMT + RL Ensemble: 41.16 BLEU, 1.1e21 FLOPs. Transformer (big): 41.8 BLEU, 2.3e19 FLOPs. Difference 0.64 BLEU; about 48 times lower cost.",
+      "expected_source": "attention_is_all_you_need_1706.03762.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 8,
+          "table": "Table 2",
+          "values": [
+            "GNMT + RL Ensemble [38] 26.30 41.16",
+            "1.1 · 1021"
+          ]
+        },
+        {
+          "page": 8,
+          "table": "Table 2",
+          "values": [
+            "Transformer (big) 28.4 41.8",
+            "2.3 · 1019"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "split": "dev",
+      "language": "tr",
+      "question": "Transformer mimari varyasyonları tablosunda 'big' modelin katman sayısı, d_model, d_ff, eğitim adımı, BLEU ve parametre sayısı nedir; temel modele göre BLEU farkı kaçtır?",
+      "ground_truth": "big: N=6, d_model=1024, d_ff=4096, 300K adım, BLEU 26.4, 213 milyon parametre. Temel model: BLEU 25.8, 65 milyon parametre. Fark 0.6 BLEU.",
+      "expected_source": "attention_is_all_you_need_1706.03762.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 9,
+          "table": "Table 3",
+          "values": [
+            "base 6 512 2048 8",
+            "25.8 65"
+          ]
+        },
+        {
+          "page": 9,
+          "table": "Table 3",
+          "values": [
+            "big 6 1024 4096 16",
+            "26.4 213"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "split": "dev",
+      "language": "en",
+      "question": "For English constituency parsing, what F1 does the 4-layer Transformer reach in the WSJ-only and semi-supervised settings, and what is the best other parser score listed in each of those two settings?",
+      "ground_truth": "WSJ only: Transformer 91.3, best other 91.7 (Dyer et al.). Semi-supervised: Transformer 92.7, best other 92.1 (McClosky et al.; Vinyals & Kaiser et al.).",
+      "expected_source": "attention_is_all_you_need_1706.03762.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 10,
+          "table": "Table 4",
+          "values": [
+            "Dyer et al.",
+            "91.7"
+          ]
+        },
+        {
+          "page": 10,
+          "table": "Table 4",
+          "values": [
+            "Transformer (4 layers) WSJ only, discriminative 91.3"
+          ]
+        },
+        {
+          "page": 10,
+          "table": "Table 4",
+          "values": [
+            "Transformer (4 layers) semi-supervised 92.7"
+          ]
+        },
+        {
+          "page": 10,
+          "table": "Table 4",
+          "values": [
+            "semi-supervised 92.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "split": "dev",
+      "language": "tr",
+      "question": "Erişim ablasyonunda RAG-Token için BM25, dondurulmuş erişimci ve öğrenilen erişimci NQ ve FEVER-3 üzerinde kaçar puan alır; her görevde hangisi en iyidir?",
+      "ground_truth": "NQ: BM25 29.7, dondurulmuş 37.8, öğrenilen 43.5; en iyi öğrenilen. FEVER-3: BM25 75.1, dondurulmuş 72.9, öğrenilen 74.5; en iyi BM25.",
+      "expected_source": "rag_lewis_et_al_2005.11401.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 8,
+          "table": "Table 6",
+          "values": [
+            "RAG-Token-BM25 29.7",
+            "75.1"
+          ]
+        },
+        {
+          "page": 8,
+          "table": "Table 6",
+          "values": [
+            "RAG-Token-Frozen 37.8",
+            "72.9"
+          ]
+        },
+        {
+          "page": 8,
+          "table": "Table 6",
+          "values": [
+            "RAG-Token 43.5",
+            "74.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "split": "dev",
+      "language": "en",
+      "question": "Which dataset used in the RAG paper has the most training instances and which has the fewest, and how many development and test instances do those two have?",
+      "ground_truth": "Most: MS-MARCO, 153726 train, 12468 development, 101093 test (part of it a hidden subset). Fewest: CuratedTrec, 635 train, 134 development, 635 test.",
+      "expected_source": "rag_lewis_et_al_2005.11401.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 19,
+          "table": "Table 7",
+          "values": [
+            "MS-MARCO 153726 12468 101093"
+          ]
+        },
+        {
+          "page": 19,
+          "table": "Table 7",
+          "values": [
+            "CuratedTrec 635 134 635"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M06",
+      "split": "dev",
+      "language": "en",
+      "question": "In the Jeopardy question generation human evaluation, what share of pairs was BART better and RAG better on factuality and on specificity, and how much were the evaluators paid per hour?",
+      "ground_truth": "Factuality: BART better 7.1%, RAG better 42.7%. Specificity: BART better 16.8%, RAG better 37.4%. The evaluators' pay is not given in the document.",
+      "expected_source": "rag_lewis_et_al_2005.11401.pdf",
+      "missing_part": "evaluator pay per hour",
+      "evidence": [
+        {
+          "page": 8,
+          "table": "Table 4",
+          "values": [
+            "BART better 7.1% 16.8%"
+          ]
+        },
+        {
+          "page": 8,
+          "table": "Table 4",
+          "values": [
+            "RAG better 42.7% 37.4%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M07",
+      "split": "heldout",
+      "language": "tr",
+      "question": "Kısıtlı öz-dikkat ile evrişimli katmanın katman başına karmaşıklığı, ardışık işlem sayısı ve maksimum yol uzunluğu nedir?",
+      "ground_truth": "Kısıtlı öz-dikkat: O(r·n·d), O(1), O(n/r). Evrişimli: O(k·n·d^2), O(1), O(log_k(n)).",
+      "expected_source": "attention_is_all_you_need_1706.03762.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 6,
+          "table": "Table 1",
+          "values": [
+            "Convolutional O(k · n · d2) O(1)"
+          ]
+        },
+        {
+          "page": 6,
+          "table": "Table 1",
+          "values": [
+            "Self-Attention (restricted) O(r · n · d) O(1) O(n/r)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M08",
+      "split": "heldout",
+      "language": "en",
+      "question": "How many sentence pairs and what vocabulary were used for English-German training, how many tokens were in each batch, and what beam size and length penalty were used at inference?",
+      "ground_truth": "About 4.5 million sentence pairs, shared vocabulary of about 37000 tokens; batches of about 25000 source and 25000 target tokens; beam size 4, length penalty 0.6.",
+      "expected_source": "attention_is_all_you_need_1706.03762.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 7,
+          "table": null,
+          "values": [
+            "4.5 million sentence pairs"
+          ]
+        },
+        {
+          "page": 7,
+          "table": null,
+          "values": [
+            "37000 tokens"
+          ]
+        },
+        {
+          "page": 7,
+          "table": null,
+          "values": [
+            "25000 source tokens"
+          ]
+        },
+        {
+          "page": 8,
+          "table": null,
+          "values": [
+            "beam size of 4",
+            "0.6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M09",
+      "split": "heldout",
+      "language": "tr",
+      "question": "Açık alan soru cevaplama testlerinde DPR, RAG-Token ve RAG-Sequence modellerinin WebQuestions (WQ) ve CuratedTrec (CT) skorları nedir; her veri kümesinde bu üçünden hangisi en iyidir?",
+      "ground_truth": "WQ: DPR 41.1, RAG-Token 45.5, RAG-Sequence 45.2; en iyi RAG-Token. CT: DPR 50.6, RAG-Token 50.0, RAG-Sequence 52.2; en iyi RAG-Sequence.",
+      "expected_source": "rag_lewis_et_al_2005.11401.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 6,
+          "table": "Table 1",
+          "values": [
+            "DPR [26] 41.5",
+            "41.1 50.6"
+          ]
+        },
+        {
+          "page": 6,
+          "table": "Table 1",
+          "values": [
+            "RAG-Token 44.1",
+            "45.5 50.0"
+          ]
+        },
+        {
+          "page": 6,
+          "table": "Table 1",
+          "values": [
+            "RAG-Seq. 44.5",
+            "45.2 52.2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "split": "heldout",
+      "language": "en",
+      "question": "On Jeopardy question generation, what B-1 and QB-1 scores do BART, RAG-Token and RAG-Sequence get, and by how many points does RAG-Token beat BART on each metric?",
+      "ground_truth": "BART 15.1 / 19.7, RAG-Token 17.3 / 22.2, RAG-Sequence 14.7 / 21.4. RAG-Token is ahead by 2.2 (B-1) and 2.5 (QB-1).",
+      "expected_source": "rag_lewis_et_al_2005.11401.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 6,
+          "table": "Table 2",
+          "values": [
+            "BART 15.1 19.7"
+          ]
+        },
+        {
+          "page": 6,
+          "table": "Table 2",
+          "values": [
+            "RAG-Tok. 17.3 22.2"
+          ]
+        },
+        {
+          "page": 6,
+          "table": "Table 2",
+          "values": [
+            "RAG-Seq. 14.7 21.4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "split": "heldout",
+      "language": "tr",
+      "question": "MSMARCO üretiminde altın yanıtların, BART'ın, RAG-Token'ın ve RAG-Sequence'in farklı/toplam üçlü (tri-gram) oranları nedir ve altın orana en yakın model hangisidir?",
+      "ground_truth": "Altın 89.6%, BART 70.7%, RAG-Token 77.8%, RAG-Sequence 83.5%; en yakın RAG-Sequence.",
+      "expected_source": "rag_lewis_et_al_2005.11401.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 8,
+          "table": "Table 5",
+          "values": [
+            "Gold 89.6%"
+          ]
+        },
+        {
+          "page": 8,
+          "table": "Table 5",
+          "values": [
+            "BART 70.7%"
+          ]
+        },
+        {
+          "page": 8,
+          "table": "Table 5",
+          "values": [
+            "RAG-Token 77.8%"
+          ]
+        },
+        {
+          "page": 8,
+          "table": "Table 5",
+          "values": [
+            "RAG-Seq. 83.5%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "split": "heldout",
+      "language": "tr",
+      "question": "Transformer hangi donanımda ve kaç GPU ile eğitildi, temel modelin bir adımı ve toplam eğitimi ne kadar sürdü ve eğitim kaç kWh elektrik harcadı?",
+      "ground_truth": "8 NVIDIA P100 GPU'lu tek makine; adım başına yaklaşık 0,4 saniye, toplam 100.000 adım veya 12 saat. Elektrik tüketimi belgede verilmiyor.",
+      "expected_source": "attention_is_all_you_need_1706.03762.pdf",
+      "missing_part": "elektrik tüketimi (kWh)",
+      "evidence": [
+        {
+          "page": 7,
+          "table": null,
+          "values": [
+            "8 NVIDIA P100 GPUs"
+          ]
+        },
+        {
+          "page": 7,
+          "table": null,
+          "values": [
+            "0.4 seconds"
+          ]
+        },
+        {
+          "page": 7,
+          "table": null,
+          "values": [
+            "100,000 steps or 12 hours"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M13",
+      "split": "heldout2",
+      "language": "tr",
+      "question": "Mimari varyasyon tablosunda tek dikkat başlığı (h=1) ile 32 başlık kullanan modellerin d_k, perplexity ve BLEU değerleri nedir; BLEU farkı kaçtır?",
+      "ground_truth": "h=1: d_k=512, PPL 5.29, BLEU 24.9. h=32: d_k=16, PPL 5.01, BLEU 25.4. Fark 0.5 BLEU.",
+      "expected_source": "attention_is_all_you_need_1706.03762.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 9,
+          "table": "Table 3",
+          "values": [
+            "1 512 512 5.29 24.9"
+          ]
+        },
+        {
+          "page": 9,
+          "table": "Table 3",
+          "values": [
+            "32 16 16 5.01 25.4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M14",
+      "split": "heldout2",
+      "language": "en",
+      "question": "On Natural Questions and WebQuestions, how do the closed-book T5-11B+SSM and the open-book REALM compare, and which one is better on each dataset?",
+      "ground_truth": "NQ: T5-11B+SSM 36.6, REALM 40.4 (REALM better). WQ: T5-11B+SSM 44.7, REALM 40.7 (T5-11B+SSM better).",
+      "expected_source": "rag_lewis_et_al_2005.11401.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 6,
+          "table": "Table 1",
+          "values": [
+            "T5-11B+SSM[52] 36.6",
+            "44.7"
+          ]
+        },
+        {
+          "page": 6,
+          "table": "Table 1",
+          "values": [
+            "REALM [20] 40.4",
+            "40.7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M15",
+      "split": "heldout2",
+      "language": "en",
+      "question": "In the retrieval ablation, what TriviaQA exact match and MSMARCO Rouge-L does RAG-Sequence get with a frozen versus a learned retriever, and how large is each gain?",
+      "ground_truth": "Frozen: TQA 52.1, MSMARCO R-L 56.7. Learned: TQA 55.8, R-L 57.2. Gains: 3.7 and 0.5.",
+      "expected_source": "rag_lewis_et_al_2005.11401.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 8,
+          "table": "Table 6",
+          "values": [
+            "RAG-Sequence-Frozen 41.2 52.1",
+            "56.7"
+          ]
+        },
+        {
+          "page": 8,
+          "table": "Table 6",
+          "values": [
+            "RAG-Sequence 44.0 55.8",
+            "57.2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M16",
+      "split": "heldout2",
+      "language": "tr",
+      "question": "İngilizce-Almanca çeviride ConvS2S Ensemble ile MoE modellerinin BLEU skorları ve eğitim maliyetleri nedir; ConvS2S Ensemble kaç kat daha pahalıdır?",
+      "ground_truth": "ConvS2S Ensemble: 26.36 BLEU, 7.7e19 FLOPs. MoE: 26.03 BLEU, 2.0e19 FLOPs. Yaklaşık 3,85 kat.",
+      "expected_source": "attention_is_all_you_need_1706.03762.pdf",
+      "missing_part": null,
+      "evidence": [
+        {
+          "page": 8,
+          "table": "Table 2",
+          "values": [
+            "ConvS2S Ensemble [9] 26.36",
+            "7.7 · 1019"
+          ]
+        },
+        {
+          "page": 8,
+          "table": "Table 2",
+          "values": [
+            "MoE [32] 26.03",
+            "2.0 · 1019"
+          ]
+        }
+      ]
+    }
+  ]
+}

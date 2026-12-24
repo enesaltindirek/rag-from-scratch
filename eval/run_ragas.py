@@ -256,7 +256,7 @@ class Runner:
         stats = self.pipeline.last_rerank_stats
         if reranker != "none" and not (stats and stats.applied):
             raise RuntimeError(f"Reranker uygulanmadı: {stats}")
-        return hits
+        return self.pipeline.complete_tables(hits)  # `RAGPipeline.answer` ile aynı bağlam
 
     def estimate(self, tasks: list[tuple[dict[str, Any], str]]) -> dict[str, int]:
         """API kullanmadan, kapıyı gerçekten çalıştırarak nominal çağrı sayısını hesaplar."""

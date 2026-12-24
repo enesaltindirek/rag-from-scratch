@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -22,6 +23,7 @@ from src.core.retriever import (
     reciprocal_rank_fusion,
     tokenize_for_bm25,
 )
+from src.pipeline import RAGPipeline
 from src.stores import IndexManager, SearchHit, cosine_similarity_scores, create_vector_store
 
 
@@ -177,6 +179,16 @@ def test_index_skips_unchanged_replaces_updated_and_removes(tmp_path):
     assert (store.count(), bm25.count(), manager.list_documents()) == (0, 0, [])
 
 
+def test_pipeline_neighbors_stay_inside_the_document(tmp_path):
+    pipeline = RAGPipeline(
+        store_type="numpy", index_root=tmp_path, embedder=CountingEmbedder(), use_contextual=False
+    )
+    parts = [replace(_chunk(f"{d}{i}", doc=d), chunk_index=i) for d in ("h1", "h2") for i in range(3)]
+    pipeline.vector_store.upsert_chunks(parts, np.ones((6, 2), dtype=np.float32))
+    assert [c.chunk_id for c in pipeline.neighbors([parts[1]])] == ["h10", "h12"]
+    assert [c.chunk_id for c in pipeline.neighbors([parts[2], parts[3]])] == ["h11", "h21"]
+
+
 # --- 1. katman reddi ve atıflar ---
 
 
@@ -216,3 +228,40 @@ def test_citations_are_normalized_and_invented_ones_removed():
     assert "[a.pdf, s.4]" in cleaned and "s.9" not in cleaned and "b.pdf" not in cleaned
     assert [(c.source, c.page) for c in verified] == [("a.pdf", 4)]
     assert unverified == ["[a.pdf, s.9]", "[b.pdf, s.4]"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "kept", "removed"),
+    [
+        ("[a.pdf, s. 4, 8]", [4], ["[a.pdf, s.8]"]),
+        ("[a.pdf, s.4-5]", [4, 5], []),
+        ("[a.pdf, s.4 ve s.5]", [4, 5], []),
+        ("[a.pdf, pages 4]", [], []),  # tanınmayan biçim atıf sayılmaz
+        ("[a.pdf, s.1-900]", [], ["[a.pdf, s.1]", "[a.pdf, s.900]"]),
+    ],
+)
+def test_every_page_of_a_multi_page_citation_is_verified(raw, kept, removed):
+    text, verified, unverified = verify_and_extract_citations(raw, [_hit(page=4), _hit(page=5)])
+    assert ([c.page for c in verified], unverified) == (kept, removed)
+    assert all(f"s.{page}]" in text for page in kept) and "s.8" not in text
+
+
+def _table_page(rows: int, tail: str = "") -> str:
+    lines = "\n\n".join(f"Model-{i} [{i}] {i}1.5 {i}2.5" for i in range(1, rows + 1))
+    return f"Table 2: Scores on the test set. Higher is better.\n\nSystem BLEU F1\n\n{lines}{tail}"
+
+
+def test_split_table_chunks_keep_caption_and_columns():
+    chunks = chunk_structural([_page(_table_page(20))], chunk_size=200, chunk_overlap=30)
+    label = "[Table 2: Scores on the test set. | System BLEU F1]"
+    assert len(chunks) > 2 and chunks[0].text.startswith("Table 2:")
+    assert all(c.text.startswith(label) for c in chunks[1:])
+    assert all(len(c.text) <= 200 for c in chunks)
+
+
+def test_table_label_stops_at_prose_and_ignores_mentions():
+    prose = "\n\n" + "the model reaches this score because its attention layers see all of the input at once " * 6
+    chunks = chunk_structural([_page(_table_page(3, prose))], chunk_size=200, chunk_overlap=0)
+    assert not any(c.text.startswith("[Table") for c in chunks)
+    mention = chunk_structural([_page("Table 2 shows the scores.\n\n" + "A 1 2\n\n" * 60)], chunk_size=100, chunk_overlap=0)
+    assert not any("[Table" in c.text for c in mention)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -14,17 +15,29 @@ from src.agents.graph import AgenticRAG
 from src.agents.langchain_example import ask, build_langchain_agent
 from src.core.chunker import Chunk
 from src.core.config import Settings
-from src.core.generator import REFUSAL_MESSAGE, BaseLLMBackend, GenerationStats, RawLLMResponse
+from src.core.generator import (
+    _GROUNDED_SYSTEM_PROMPT,
+    REFUSAL_MESSAGE,
+    REFUSAL_MESSAGE_EN,
+    BaseLLMBackend,
+    GenerationStats,
+    RAGGenerator,
+    RawLLMResponse,
+)
 from src.core.retriever import RetrievedChunk
 
 Q28 = "How do RAG-Sequence and RAG-Token differ, and why is RAG-Token better on Jeopardy?"
 SUFFICIENT = json.dumps({"sufficient": True, "missing": "", "queries": []})
 
 
-def _hit(chunk_id: str, page: int, p: float = 0.8) -> RetrievedChunk:
-    chunk = Chunk(
-        chunk_id=chunk_id, text=f"metin {chunk_id}", source="rag.pdf", page=page, chunk_index=0, doc_hash="h"
+def _chunk(chunk_id: str, page: int, index: int = 0) -> Chunk:
+    return Chunk(
+        chunk_id=chunk_id, text=f"metin {chunk_id}", source="rag.pdf", page=page, chunk_index=index, doc_hash="h"
     )
+
+
+def _hit(chunk_id: str, page: int, p: float = 0.8, index: int = 0) -> RetrievedChunk:
+    chunk = _chunk(chunk_id, page, index)
     return RetrievedChunk(chunk=chunk, rank=1, score=p, mode="hybrid", rerank_score=p)
 
 
@@ -33,14 +46,23 @@ def _insufficient(*queries: str) -> str:
 
 
 class FakePipeline:
-    def __init__(self, results: dict[str, list[RetrievedChunk]]) -> None:
+    def __init__(self, results: dict[str, list[RetrievedChunk]], document: tuple[Chunk, ...] = ()) -> None:
         self.results = results
+        self.document = document
         self.queries: list[str] = []
+        self.note = ""
 
     def search(self, query, *, reranker_provider, use_rewrite):
         assert use_rewrite is False  # çekirdek rewriter kapıyı atlayıp Gemini'ye gider
         self.queries.append(query)
         return self.results[query]
+
+    def neighbors(self, chunks):
+        wanted = [c.chunk_index + step for c in chunks for step in (-1, 1)]
+        return [c for i in wanted for c in self.document if c.chunk_index == i]
+
+    def mark_cut_tables(self, hits):
+        return [replace(h, note=self.note) for h in hits]
 
 
 class FakeLLM(BaseLLMBackend):
@@ -48,6 +70,7 @@ class FakeLLM(BaseLLMBackend):
         self.replies = list(replies)
         self.purposes: list[str] = []
         self.prompts: list[str] = []
+        self.system_prompts: list[str] = []
 
     def factory(self, purpose, chunks):
         self.purposes.append(purpose)
@@ -55,6 +78,7 @@ class FakeLLM(BaseLLMBackend):
 
     def generate(self, system_prompt, user_prompt, **_):
         self.prompts.append(user_prompt)
+        self.system_prompts.append(system_prompt)
         return RawLLMResponse(self.replies.pop(0), GenerationStats("fake", "fake", "off", "", 0.0))
 
 
@@ -112,32 +136,93 @@ def test_out_of_corpus_is_refused_without_llm_or_rewrite():
     assert llm.purposes == []
 
 
-def test_never_sufficient_context_stops_after_two_retries():
+def test_never_sufficient_context_stops_after_two_grades():
     pipeline = FakePipeline({"soru": [_hit("a", 1)], "r1": [_hit("b", 2)], "r2": [_hit("c", 3)]})
     llm = FakeLLM(_insufficient("r1"), _insufficient("r2"), REFUSAL_MESSAGE)
     state = AgenticRAG(pipeline, llm.factory).run("soru")
     assert pipeline.queries == ["soru", "r1", "r2"]
     assert _ids(state) == ["a", "b", "c"]
-    assert (state["llm_calls"], state["stop_reason"]) == (3, "max_searches")
+    assert (state["llm_calls"], state["stop_reason"]) == (3, "max_grades")
     assert (state["answer"], state["refusal_layer"]) == (REFUSAL_MESSAGE, 2)
 
 
 # --- Sınır durumları ---
 
 
-def test_split_queries_share_the_three_search_budget():
-    pipeline = FakePipeline({"soru": [_hit("a", 1)], "r1": [_hit("b", 2)], "r2": [_hit("c", 3)]})
-    llm = FakeLLM(_insufficient("r1", "r2", "r3"), "Cevap [rag.pdf, s.2].")
+def test_each_missing_part_is_searched_up_to_five():
+    parts = [f"r{i}" for i in range(1, 7)]
+    results = {q: [_hit(q, i + 2)] for i, q in enumerate(parts)}
+    pipeline = FakePipeline({"soru": [_hit("a", 1)], **results})
+    llm = FakeLLM(_insufficient(*parts), "Cevap [rag.pdf, s.2].")
     state = AgenticRAG(pipeline, llm.factory).run("soru")
-    assert pipeline.queries == ["soru", "r1", "r2"]
-    assert (_ids(state), state["llm_calls"]) == (["a", "b", "c"], 2)
+    assert pipeline.queries == ["soru", *parts[:5]]
+    assert (_ids(state), state["llm_calls"]) == (["a", *parts[:5]], 2)
+    assert state["stop_reason"] == "max_searches"
 
 
 def test_second_round_split_cannot_exceed_budget():
     pipeline = FakePipeline({"soru": [_hit("a", 1)], "r1": [_hit("b", 2)], "r2": [_hit("c", 3)]})
     llm = FakeLLM(_insufficient("r1"), _insufficient("r2", "r3"), "Cevap [rag.pdf, s.2].")
-    AgenticRAG(pipeline, llm.factory).run("soru")
+    AgenticRAG(pipeline, llm.factory, max_searches=3).run("soru")
     assert pipeline.queries == ["soru", "r1", "r2"]
+
+
+def test_neighbors_complete_a_split_table():
+    title, row1, row2 = _chunk("baslik", 4, 1), _chunk("satir1", 4, 2), _chunk("satir2", 5, 3)
+    pipeline = FakePipeline(
+        {"soru": [_hit("baslik", 4, index=1)], "r1": [_hit("satir1", 4, 0.7, index=2)]},
+        document=(title, row1, row2),
+    )
+    llm = FakeLLM(_insufficient("r1"), SUFFICIENT, "Değer [rag.pdf, s.4] ve [rag.pdf, s.5].")
+    state = AgenticRAG(pipeline, llm.factory).run("soru")
+    assert "metin satir1" in llm.prompts[0]  # komşu, yeterlilik kontrolünden önce eklenir
+    assert _ids(state) == ["baslik", "satir1", "satir2"]
+    assert [c.rerank_score for c in state["chunks"]] == [0.8, 0.7, None]  # komşu sonradan bulununca skor alır
+    assert [(c.chunk_id, c.score) for c in state["citations"]] == [("baslik", 0.8), ("satir2", 0.0)]
+    order = [llm.prompts[-1].index(f"metin {i}") for i in ("baslik", "satir1", "satir2")]
+    assert order == sorted(order)
+
+
+def test_neighbors_cannot_rescue_a_weak_search():
+    pipeline = FakePipeline({"soru": [_hit("a", 1, 0.1, index=1)]}, document=(_chunk("b", 1, 2),))
+    state = AgenticRAG(pipeline, FakeLLM().factory).run("soru")
+    assert (_ids(state), state["refusal_layer"]) == (["a"], 1)
+
+
+def test_neighbors_never_push_out_search_results(monkeypatch):
+    monkeypatch.setattr("src.agents.graph._MAX_CONTEXT", 3)
+    document = tuple(_chunk(f"n{i}", 1, i) for i in range(10))
+    hits = [_hit("n2", 1, index=2), _hit("n6", 1, index=6)]
+    llm = FakeLLM(SUFFICIENT, "Cevap [rag.pdf, s.1].")
+    state = AgenticRAG(FakePipeline({"soru": hits}, document), llm.factory).run("soru")
+    assert _ids(state) == ["n2", "n6", "n1"]
+
+
+def test_partial_answer_is_kept_in_agent_and_plain_rag():
+    answer = "N2 83,2 dB(A) [rag.pdf, s.1].\nDokümanlarda bulunamayan: lüks değerleri."
+    llm = FakeLLM(_insufficient("lüks"), answer)
+    pipeline = FakePipeline({"soru": [_hit("a", 1)], "lüks": [_hit("x", 9, 0.05)]})
+    state = AgenticRAG(pipeline, llm.factory).run("soru")
+    assert (state["answer"], state["refusal_layer"]) == (answer, None)
+    plain = FakeLLM(answer)
+    result = RAGGenerator(plain).generate_answer("soru", [_hit("a", 1)])
+    assert (result.answer, result.refused) == (answer, False)
+    assert "KISMİ CEVAP" in _GROUNDED_SYSTEM_PROMPT
+    assert plain.system_prompts == llm.system_prompts[-1:] == [_GROUNDED_SYSTEM_PROMPT]
+
+
+def test_agent_prompts_carry_the_cut_table_warning():
+    pipeline = FakePipeline({"soru": [_hit("a", 1)]})
+    pipeline.note = "UYARI: tablo eksik"
+    llm = FakeLLM(SUFFICIENT, "Cevap [rag.pdf, s.1].")
+    AgenticRAG(pipeline, llm.factory).run("soru")
+    assert len(llm.prompts) == 2 and all("UYARI: tablo eksik\nmetin a" in p for p in llm.prompts)
+
+
+def test_agent_refuses_in_the_language_of_the_question():
+    question = "What is the population of the city?"
+    state = AgenticRAG(FakePipeline({question: [_hit("a", 1, 0.01)]}), FakeLLM().factory).run(question)
+    assert (state["answer"], state["refusal_layer"]) == (REFUSAL_MESSAGE_EN, 1)
 
 
 def test_repeated_query_is_not_searched_again():
